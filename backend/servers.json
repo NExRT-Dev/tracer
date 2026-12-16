@@ -1,0 +1,24 @@
+[
+    {
+        "id": "np",
+        "name": "Nepal",
+        "region": "APAC",
+        "url": "http://localhost:8001"
+    },
+    {
+        "id": "sg",
+        "name": "Singapore",
+        "region": "APAC",
+        "url": "http://localhost:8002"
+    },
+    {
+        "id": "us",
+        "name": "United States",
+        "region": "NA",
+        "url": "http://localhost:8003"
+    },
+
+    {
+        "id": "bad"
+    }
+]
