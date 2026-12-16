@@ -43,17 +43,42 @@
 ### TC-006: GET /api/servers
 - Test Steps: Send a GET request to /api/servers using Postman.
 - Expected Result: Returns HTTP 200 and a valid JSON array of servers.
-- Status: Not Executed
+- Actual Result: HTTP 200 in 111 ms. JSON array with 3 servers (Nepal, Singapore, United States).
+- Evidence: screenshots/TC-006.png
+- Status: Pass
 
 ### TC-007: GET /ping
 - Test Steps: Send a GET request to /ping.
 - Expected Result: Returns HTTP 200 with a successful response and Cache-Control: no-store.
-- Status: Not Executed
+- Actual Result: HTTP 200 in 101 ms. Body {"ok": true}, Cache-Control: no-store.
+- Evidence: screenshots/TC-007.png
+- Status: Pass
 
 ### TC-008: Invalid Server Configuration
 - Test Steps: Test the application with a malformed server entry in the configuration.
 - Expected Result: Malformed entries are skipped with a warning; the application does not crash.
 - Status: Not Executed
+
+### TC-023: Simulated Delay
+- Test Steps: Send a GET request to /ping?delay=500.
+- Expected Result: Returns HTTP 200 after about 500 ms.
+- Actual Result: HTTP 200 in 548 ms. Body {"ok": true}.
+- Evidence: screenshots/TC-023.png
+- Status: Pass
+
+### TC-024: Simulated Server Error
+- Test Steps: Send a GET request to /ping?error=true.
+- Expected Result: Returns HTTP 503 with an error message.
+- Actual Result: HTTP 503. Body {"error": "Simulated server error"}.
+- Evidence: screenshots/TC-024.png
+- Status: Pass
+
+### TC-025: Invalid Delay Value
+- Test Steps: Send a GET request to /ping?delay=abc.
+- Expected Result: Returns HTTP 400 with an error message.
+- Actual Result: HTTP 400. Body {"error": "Invalid delay"}.
+- Evidence: screenshots/TC-025.png
+- Status: Pass
 
 ## 3. Edge Case Testing
 
