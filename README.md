@@ -54,3 +54,118 @@ Stretch goals (only if finished early)
 Cache the result for the session
 Latency graph over time
 Let users add a custom server from the UI
+
+
+Backend Setup – Django
+1. Requirements
+Python 3
+pip
+2. Install dependencies
+
+Open the project terminal and navigate to the backend directory:
+
+bash
+cd backend
+
+
+Create a virtual environment:
+
+bash
+python3 -m venv venv
+
+
+Activate it on macOS/Linux:
+
+bash
+source venv/bin/activate
+
+
+Install dependencies:
+
+bash
+pip install -r requirements.txt
+
+3. Run the backend
+
+Start Django:
+
+bash
+python manage.py runserver
+
+
+Backend address:
+
+http://127.0.0.1:8000
+
+4. Available API endpoints
+Method	Endpoint	     Description
+GET	    /api/servers	 Returns configured servers
+GET	    /ping	         Checks backend availability
+GET	    /ping?delay=500	 Simulates a 500 ms delay
+GET	    /ping?error=true Simulates HTTP 503
+GET	    /ping?delay=abc	 Tests invalid delay handling
+
+5. Server configuration
+Server information is stored in backend/servers.json.
+
+Each server must contain:
+
+id
+name
+region
+url
+
+Example:
+
+json
+[
+  {
+    "id": "sg",
+    "name": "Singapore",
+    "region": "APAC",
+    "url": "http://localhost:8002"
+  },
+  {
+    "id": "np",
+    "name": "Nepal",
+    "region": "APAC",
+    "url": "http://localhost:8001"
+  },
+  {
+    "id": "us",
+    "name": "United States",
+    "region": "NA",
+    "url": "http://localhost:8003"
+  }
+]
+
+6. How to add a server
+Open backend/servers.json.
+Add another server object with the required fields.
+Save the JSON file.
+Restart the backend.
+Visit http://127.0.0.1:8000/api/servers.
+
+The new server will appear in the API response without changing Python code.
+
+7. Test the ping endpoint
+
+Open:
+
+http://127.0.0.1:8000/ping
+
+Expected response:
+
+json
+{
+  "ok": true
+}
+
+
+The ping endpoint returns Cache-Control: no-store.
+
+8. Notes
+The current server URLs are local development placeholders.
+CORS is enabled for local development.
+Malformed server entries are skipped and logged.
+The delay and error parameters are provided for frontend and QA testing.
