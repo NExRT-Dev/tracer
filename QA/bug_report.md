@@ -1,49 +1,56 @@
 # QA Bug Report — Network Latency Checker
 
-## Bug Report Template
+## Bug Reports
 
 ### Bug ID:
 BUG-001
 
 ### Bug Title:
-[Short description of the issue]
+One server with an invalid URL stops the whole server list from loading
 
 ### Module:
-[Frontend / Backend / API / Statistics]
+Backend (also affects Frontend)
 
 ### Severity:
-[Critical / High / Medium / Low]
+High
 
 ### Priority:
-[High / Medium / Low]
+High
 
 ### Environment:
 - Operating System: Windows
 - Browser: Google Chrome
-- Application Version: [Version or commit]
+- Application Version: main, commit eff6a37
 
 ### Preconditions:
-[What must be set up before reproducing the bug?]
+Backend is running on port 8000 and frontend on port 5173.
 
 ### Steps to Reproduce:
-1. [First step]
-2. [Second step]
-3. [Third step]
+1. Open backend/servers.json.
+2. Add an entry with all required fields but an invalid URL, for example: "id": "bad", "name": "Bad Server", "region": "TEST", "url": "not-a-url".
+3. Save the file and click "Re-run test" in the app.
 
 ### Expected Result:
-[What should happen?]
+The invalid entry is skipped with a warning. The valid servers still load and are tested.
 
 ### Actual Result:
-[What actually happened?]
+No servers load. The app shows "Could not load server list. Invalid server entry "bad": invalid "url"." The valid servers (Nepal, Singapore, United States) are missing.
+
+### Possible Cause:
+The backend (api/services.py) only checks that the URL is not empty, so it accepts "not-a-url". The frontend (serverService.js) then rejects the whole list because of that one entry.
 
 ### Evidence:
-[Screenshot / Video / Console Error]
+screenshots/BUG-001.png
+
+### Related Test Case:
+TC-008
 
 ### Status:
 Open
 
 ### Assigned To:
-[Developer's name]
+Dhanraj Magar
+Note for frontend: consider skipping an invalid entry instead of rejecting the whole list.
 
 ---
 

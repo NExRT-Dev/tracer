@@ -66,9 +66,12 @@
 - Status: Pass
 
 ### TC-008: Invalid Server Configuration
-- Test Steps: Test the application with a malformed server entry in the configuration.
+- Test Steps: (a) Add an entry with missing fields to servers.json. (b) Add an entry with an invalid URL ("not-a-url"). Run the test each time.
 - Expected Result: Malformed entries are skipped with a warning; the application does not crash.
-- Status: Not Executed
+- Actual Result: (a) Entry was skipped with a warning and the 3 valid servers loaded. (b) Entry was not skipped; the whole server list failed to load.
+- Evidence: screenshots/TC-008-1.png (a), screenshots/BUG-001.png (b)
+- Related Bug: BUG-001
+- Status: Fail
 
 ### TC-023: Simulated Delay
 - Test Steps: Send a GET request to /ping?delay=500.
@@ -94,29 +97,40 @@
 ## 3. Edge Case Testing
 
 ### TC-009: Unreachable Server
-- Test Steps: Make one configured server unavailable and run the test.
+- Test Steps: Make one configured server unavailable and run the test. Then stop the fastest server (Nepal) as well and run it again.
 - Expected Result: Server is marked Unreachable and ranked last.
-- Status: Not Executed
+- Actual Result: Stopped servers were marked Unreachable with N/A values and 100% loss, and ranked below the working servers. The app did not crash.
+- Evidence: screenshots/TC-009.png, screenshots/TC-009-2.png
+- Status: Pass
 
 ### TC-010: All Servers Unavailable
 - Test Steps: Make all configured servers unavailable.
 - Expected Result: Application handles failures without crashing.
-- Status: Not Executed
+- Actual Result: App showed "No nearest server could be determined", 0/3 reachable, Nearest Server: None. No crash.
+- Evidence: screenshots/TC-010.png
+- Status: Pass
 
 ### TC-011: Slow Server Response
-- Test Steps: Test a server with an artificially delayed response.
-- Expected Result: Timeout or delayed response is handled correctly.
-- Status: Not Executed
+- Preconditions: United States set to a 4000 ms delay in servers.json.
+- Test Steps: Run the test with the delayed server.
+- Expected Result: Requests over 3 seconds time out; other servers are not affected.
+- Actual Result: United States was marked Unreachable with 100% loss. Nepal and Singapore finished without waiting for it.
+- Evidence: screenshots/TC-011-1.png (during), screenshots/TC-011-2.png (finished)
+- Status: Pass
 
 ### TC-012: Empty Server List
-- Test Steps: Test with an empty server configuration.
+- Test Steps: Set servers.json to an empty list and run the test.
 - Expected Result: Application displays an appropriate empty-state message.
-- Status: Not Executed
+- Actual Result: App showed "No servers configured". No crash.
+- Evidence: screenshots/TC-012.png
+- Status: Pass
 
 ### TC-013: Equal Latency
-- Test Steps: Test two servers with equal median latency.
-- Expected Result: Ranking handles the tie consistently without incorrectly identifying a faster server.
-- Status: Not Executed
+- Test Steps: Run the ranking unit test with two servers that both have a 50 ms median.
+- Expected Result: Ranking handles the tie consistently.
+- Actual Result: Tied servers are ranked by name in alphabetical order (Bangalore before Tokyo).
+- Evidence: screenshots/unit-tests-01.png
+- Status: Pass
 
 ## 4. Statistics Unit Testing
 
