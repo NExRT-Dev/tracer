@@ -16,27 +16,38 @@
 ### TC-001: Application Loads
 - Test Steps: Open the application in a browser.
 - Expected Result: Application loads without errors.
-- Status: Not Executed
+- Actual Result: Application loaded, 15/15 attempts completed, no errors in the Console.
+- Evidence: screenshots/TC-001.png
+- Status: Pass
 
 ### TC-002: Fetch Server List
 - Test Steps: Open the application and observe the server list.
 - Expected Result: Configured servers are displayed correctly.
-- Status: Not Executed
+- Actual Result: Nepal, Singapore and United States displayed with the correct region and URL.
+- Evidence: screenshots/TC-003-results-2.png
+- Status: Pass
 
 ### TC-003: Latency Measurement
 - Test Steps: Start the latency test.
 - Expected Result: The application measures and displays latency for each server.
-- Status: Not Executed
+- Actual Result: Min, median, max, jitter and loss displayed for all 3 servers. 15/15 attempts completed.
+- Evidence: screenshots/TC-003-results-1.png, screenshots/TC-003-results-2.png
+- Status: Pass
 
 ### TC-004: Nearest Server Identification
-- Test Steps: Run the test with multiple reachable servers.
-- Expected Result: The server with the lowest median latency is marked as Nearest.
-- Status: Not Executed
+- Preconditions: Temporary delays added in servers.json (Singapore 200 ms, United States 500 ms).
+- Test Steps: Run the test 5 times with multiple reachable servers.
+- Expected Result: The server with the lowest median latency is marked as Nearest in every run.
+- Actual Result: Nepal was marked Nearest in all 5 runs. Medians in the first run: Nepal 25.1 ms, Singapore 209.6 ms, United States 513.8 ms.
+- Evidence: screenshots/TC-004.png
+- Status: Pass
 
 ### TC-005: Re-run Test
 - Test Steps: Click the Re-run button.
 - Expected Result: A new latency test starts and results are updated.
-- Status: Not Executed
+- Actual Result: Button changed to "Testing..." and the results updated (United States 95.1 ms to Singapore 41.5 ms).
+- Evidence: screenshots/TC-001.png (before), screenshots/TC-005.png (after)
+- Status: Pass
 
 ## 2. API Testing
 
