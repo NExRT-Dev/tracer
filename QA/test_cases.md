@@ -1,0 +1,131 @@
+# QA Test Cases — Network Latency Checker
+
+## Test Case Format
+- **Test Case ID:**
+- **Test Scenario:**
+- **Preconditions:**
+- **Test Steps:**
+- **Expected Result:**
+- **Actual Result:**
+- **Status:** Not Executed
+
+---
+
+## 1. Functional Testing
+
+### TC-001: Application Loads
+- Test Steps: Open the application in a browser.
+- Expected Result: Application loads without errors.
+- Status: Not Executed
+
+### TC-002: Fetch Server List
+- Test Steps: Open the application and observe the server list.
+- Expected Result: Configured servers are displayed correctly.
+- Status: Not Executed
+
+### TC-003: Latency Measurement
+- Test Steps: Start the latency test.
+- Expected Result: The application measures and displays latency for each server.
+- Status: Not Executed
+
+### TC-004: Nearest Server Identification
+- Test Steps: Run the test with multiple reachable servers.
+- Expected Result: The server with the lowest median latency is marked as Nearest.
+- Status: Not Executed
+
+### TC-005: Re-run Test
+- Test Steps: Click the Re-run button.
+- Expected Result: A new latency test starts and results are updated.
+- Status: Not Executed
+
+## 2. API Testing
+
+### TC-006: GET /api/servers
+- Test Steps: Send a GET request to /api/servers using Postman.
+- Expected Result: Returns HTTP 200 and a valid JSON array of servers.
+- Status: Not Executed
+
+### TC-007: GET /ping
+- Test Steps: Send a GET request to /ping.
+- Expected Result: Returns HTTP 200 with a successful response and Cache-Control: no-store.
+- Status: Not Executed
+
+### TC-008: Invalid Server Configuration
+- Test Steps: Test the application with a malformed server entry in the configuration.
+- Expected Result: Malformed entries are skipped with a warning; the application does not crash.
+- Status: Not Executed
+
+## 3. Edge Case Testing
+
+### TC-009: Unreachable Server
+- Test Steps: Make one configured server unavailable and run the test.
+- Expected Result: Server is marked Unreachable and ranked last.
+- Status: Not Executed
+
+### TC-010: All Servers Unavailable
+- Test Steps: Make all configured servers unavailable.
+- Expected Result: Application handles failures without crashing.
+- Status: Not Executed
+
+### TC-011: Slow Server Response
+- Test Steps: Test a server with an artificially delayed response.
+- Expected Result: Timeout or delayed response is handled correctly.
+- Status: Not Executed
+
+### TC-012: Empty Server List
+- Test Steps: Test with an empty server configuration.
+- Expected Result: Application displays an appropriate empty-state message.
+- Status: Not Executed
+
+### TC-013: Equal Latency
+- Test Steps: Test two servers with equal median latency.
+- Expected Result: Ranking handles the tie consistently without incorrectly identifying a faster server.
+- Status: Not Executed
+
+## 4. Statistics Unit Testing
+
+### TC-014: Odd Number Median
+- Input: [10, 20, 30]
+- Expected Result: 20
+
+### TC-015: Even Number Median
+- Input: [10, 20, 30, 40]
+- Expected Result: 25
+
+### TC-016: Minimum and Maximum
+- Input: [10, 20, 30, 40]
+- Expected Result: Minimum = 10, Maximum = 40
+
+### TC-017: Packet Loss
+- Input: 2 failed requests out of 5.
+- Expected Result: 40% packet loss
+
+### TC-018: All Samples Failed
+- Input: All requests fail.
+- Expected Result: Server is treated as unreachable; no invalid latency statistics are displayed.
+
+### TC-019: Single Successful Sample
+- Input: [25]
+- Expected Result: Median = 25
+
+### TC-020: Jitter Calculation
+- Test Steps: Provide successful latency samples and verify the calculated jitter against the agreed formula.
+- Expected Result: Jitter matches the formula agreed upon by the frontend developer and QA.
+- Status: Not Executed
+
+---
+
+## 5. Usability and Compatibility Testing
+
+### TC-021: Mobile Responsiveness
+- Test Steps: Open the application at a mobile viewport size.
+- Expected Result: Content remains readable and usable.
+
+### TC-022: Browser Compatibility
+- Test Steps: Open the application in Chrome, Firefox, and Safari where available.
+- Expected Result: Core features work consistently.
+
+---
+
+## Execution Note
+All test cases will be executed after the frontend and backend code are available. Actual results, evidence, and statuses will be recorded during testing.
