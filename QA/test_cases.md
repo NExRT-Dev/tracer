@@ -188,14 +188,44 @@
 ## 5. Usability and Compatibility Testing
 
 ### TC-021: Mobile Responsiveness
-- Test Steps: Open the application at a mobile viewport size.
+- Test Steps: Open the application at a mobile viewport size (iPhone SE, 375 x 667, in Chrome DevTools).
 - Expected Result: Content remains readable and usable.
+- Actual Result: Text is readable, nothing overlaps and the button is usable. The results table scrolls sideways to show all columns. Minor issue: server names are hidden while scrolling sideways.
+- Evidence: screenshots/TC-021-1.png to TC-021-4.png
+- Related Bug: BUG-002 (Low)
+- Status: Pass
 
 ### TC-022: Browser Compatibility
-- Test Steps: Open the application in Chrome, Firefox, and Safari where available.
+- Test Steps: Open the application in Chrome, Firefox, and Safari where available. Edge and Brave were also checked.
 - Expected Result: Core features work consistently.
+- Actual Result: Chrome, Firefox, Edge and Brave all showed 3/3 reachable servers and 15/15 attempts. Safari was not tested because it is not available on Windows.
+- Evidence: screenshots/TC-003-results-1.png (Chrome), TC-022-firefox-1.png, TC-022-firefox-2.png, TC-022-edge-1.png, TC-022-edge-2.png, TC-022-brave-1.png, TC-022-brave-2.png
+- Status: Pass
 
 ---
 
+## 6. Configuration and Network Testing
+
+### TC-026: Server Added
+- Test Steps: Add a 4th server (India) to servers.json and run the test.
+- Expected Result: The new server appears in the results with no code changes.
+- Actual Result: India appeared in the results as Reachable. 4 servers shown, no code changed.
+- Evidence: screenshots/TC-026.png
+- Status: Pass
+
+### TC-027: Server Removed
+- Test Steps: Remove the 4th server from servers.json and run the test.
+- Expected Result: The removed server no longer appears in the results.
+- Actual Result: India was gone. Only the 3 original servers were shown.
+- Evidence: screenshots/TC-027.png
+- Status: Pass
+
+### TC-028: Slow Network
+- Test Steps: Set Chrome DevTools network throttling to 3G and run the test.
+- Expected Result: The application stays usable and completes without crashing.
+- Actual Result: All 15 attempts completed with 0% loss. Medians rose to about 2040 ms. No crash.
+- Evidence: screenshots/TC-028-1.png, screenshots/TC-028-2.png
+- Status: Pass
+
 ## Execution Note
-All test cases will be executed after the frontend and backend code are available. Actual results, evidence, and statuses will be recorded during testing.
+All 28 test cases were executed on 16-17 December 2026. Safari was not available for testing.

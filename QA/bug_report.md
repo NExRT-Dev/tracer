@@ -54,6 +54,55 @@ Note for frontend: consider skipping an invalid entry instead of rejecting the w
 
 ---
 
+### Bug ID:
+BUG-002
+
+### Bug Title:
+Server names are hidden when the results table is scrolled sideways on mobile
+
+### Module:
+Frontend
+
+### Severity:
+Low
+
+### Priority:
+Low
+
+### Environment:
+- Operating System: Windows
+- Browser: Google Chrome (DevTools, iPhone SE view, 375 x 667)
+- Application Version: main, commit eff6a37
+
+### Preconditions:
+The latency test has finished and results are shown.
+
+### Steps to Reproduce:
+1. Open the app in a mobile view (iPhone SE).
+2. Scroll down to the Server Results table.
+3. Scroll the table sideways to see Median, Max, Jitter, Loss and Status.
+
+### Expected Result:
+The user can still see which server each row belongs to.
+
+### Actual Result:
+The server names scroll out of view, so it is hard to tell which values belong to which server.
+
+### Suggestion:
+Keep the Server column fixed while the table scrolls.
+
+### Evidence:
+screenshots/TC-021-2.png, screenshots/TC-021-3.png, screenshots/TC-021-4.png
+
+### Related Test Case:
+TC-021
+
+### Status:
+Open
+
+### Assigned To:
+Arya Khanal
+
 ## Severity Guidelines
 
 | Severity | Description |
