@@ -110,33 +110,53 @@
 ## 4. Statistics Unit Testing
 
 ### TC-014: Odd Number Median
-- Input: [10, 20, 30]
+- Input: [10, 30, 20]
 - Expected Result: 20
+- Actual Result: 20
+- Evidence: screenshots/unit-tests-01.png
+- Status: Pass
 
 ### TC-015: Even Number Median
 - Input: [10, 20, 30, 40]
 - Expected Result: 25
+- Actual Result: 25
+- Evidence: screenshots/unit-tests-01.png
+- Status: Pass
 
 ### TC-016: Minimum and Maximum
-- Input: [10, 20, 30, 40]
-- Expected Result: Minimum = 10, Maximum = 40
+- Input: [8, 3, 12]
+- Expected Result: Minimum = 3, Maximum = 12
+- Actual Result: Minimum = 3, Maximum = 12
+- Evidence: screenshots/unit-tests-01.png
+- Status: Pass
 
 ### TC-017: Packet Loss
 - Input: 2 failed requests out of 5.
 - Expected Result: 40% packet loss
+- Actual Result: 40% packet loss
+- Evidence: screenshots/TC-017.png
+- Status: Pass
 
 ### TC-018: All Samples Failed
-- Input: All requests fail.
+- Input: All 5 requests fail.
 - Expected Result: Server is treated as unreachable; no invalid latency statistics are displayed.
+- Actual Result: Status is Unreachable, loss is 100%, and min, median, max and jitter are empty (null).
+- Evidence: screenshots/unit-tests-01.png
+- Status: Pass
 
 ### TC-019: Single Successful Sample
-- Input: [25]
-- Expected Result: Median = 25
+- Input: One successful sample of 42 ms.
+- Expected Result: Median = 42
+- Actual Result: Median = 42, jitter is not available (null).
+- Evidence: screenshots/unit-tests-01.png
+- Status: Pass
 
 ### TC-020: Jitter Calculation
-- Test Steps: Provide successful latency samples and verify the calculated jitter against the agreed formula.
-- Expected Result: Jitter matches the formula agreed upon by the frontend developer and QA.
-- Status: Not Executed
+- Input: [100, 80, 90]
+- Expected Result: 15 (average difference between consecutive samples)
+- Actual Result: 15
+- Evidence: screenshots/unit-tests-01.png
+- Status: Pass
 
 ---
 
