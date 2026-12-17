@@ -22,7 +22,7 @@ export default function SummaryCards({
       ? nearest.server.name
       : 'None'
     : phase === 'testing'
-      ? 'Measuring...'
+      ? 'Probing...'
       : 'Pending';
 
   const nearestSub = isCompleted
@@ -31,42 +31,45 @@ export default function SummaryCards({
       : 'No usable samples'
     : 'Lowest median wins';
 
+  const jitterValue = isCompleted
+    ? nearest && typeof nearest.stats.jitter === 'number'
+      ? `${nearest.stats.jitter.toFixed(1)} ms`
+      : 'N/A'
+    : '—';
+
+  const jitterSub = isCompleted
+    ? nearest
+      ? `${nearest.stats.lossPercent ?? 0}% packet loss`
+      : 'No route available'
+    : 'Nearest server stability';
+
   const reachableValue = isCompleted
     ? `${reachableCount} / ${rankedResults.length}`
-    : `${servers.length} configured`;
+    : `${servers.length} queued`;
 
-  const reachableSub = isCompleted
-    ? reachableCount === rankedResults.length
-      ? 'All servers responded'
-      : `${rankedResults.length - reachableCount} without usable samples`
-    : '5 sequential probes each';
-
-  const probesValue =
-    totalAttempts > 0 ? `${completedAttempts} / ${totalAttempts}` : `0 / ${servers.length * 5}`;
-
-  const probesSub =
+  const reachableSub =
     totalAttempts > 0
-      ? `${Math.min(100, Math.round((completedAttempts / totalAttempts) * 100))}% settled`
-      : 'Waiting to start';
+      ? `${completedAttempts} / ${totalAttempts} probes settled`
+      : `${servers.length * 5} probes ready`;
 
   return (
-    <section className="summary-grid" aria-label="Summary metrics">
+    <section className="summary-grid" aria-label="Telemetry summary metrics">
       <article className={`summary-card ${nearest ? 'summary-card-highlight' : ''}`}>
-        <span className="summary-label">Nearest Server</span>
+        <span className="summary-label">Best Server</span>
         <strong className="summary-value">{nearestValue}</strong>
         <span className="summary-sub">{nearestSub}</span>
       </article>
 
       <article className="summary-card">
-        <span className="summary-label">Reachable Servers</span>
-        <strong className="summary-value">{reachableValue}</strong>
-        <span className="summary-sub">{reachableSub}</span>
+        <span className="summary-label">Best Jitter</span>
+        <strong className="summary-value">{jitterValue}</strong>
+        <span className="summary-sub">{jitterSub}</span>
       </article>
 
       <article className="summary-card">
-        <span className="summary-label">Probe Attempts</span>
-        <strong className="summary-value">{probesValue}</strong>
-        <span className="summary-sub">{probesSub}</span>
+        <span className="summary-label">Reachable</span>
+        <strong className="summary-value">{reachableValue}</strong>
+        <span className="summary-sub">{reachableSub}</span>
       </article>
     </section>
   );
