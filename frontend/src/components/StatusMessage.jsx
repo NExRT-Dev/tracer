@@ -23,16 +23,16 @@ export default function StatusMessage({
     variant = 'warning';
     title = 'No servers configured';
     detail =
-      'GET /api/servers returned an empty list. Add entries to backend/servers.json or add a custom server below.';
+      'GET /api/servers returned an empty list. Add entries to backend/servers.json or add a server below.';
   } else if (phase === 'ready') {
     variant = 'info';
     title = `Loaded ${serverCount} ${serverCount === 1 ? 'server' : 'servers'}`;
     detail =
-      'Click "Run test" to send 5 sequential HTTP /ping probes per server in parallel (attempt 1 is discarded as warm-up).';
+      'Click "Run test" to send 5 sequential HTTP probes per server in parallel.';
   } else if (phase === 'testing') {
     variant = 'info';
-    title = `Testing ${serverCount} ${serverCount === 1 ? 'server' : 'servers'} in parallel...`;
-    detail = `Progress: ${completedAttempts} of ${totalAttempts} probe attempts settled (3,000 ms timeout per request).`;
+    title = `Probing ${serverCount} ${serverCount === 1 ? 'server' : 'servers'} in parallel...`;
+    detail = `${completedAttempts} of ${totalAttempts} attempts settled (3,000 ms timeout per request).`;
   } else if (phase === 'completed') {
     if (nearestResult) {
       variant = 'success';
@@ -52,14 +52,17 @@ export default function StatusMessage({
       role={variant === 'error' ? 'alert' : 'status'}
       aria-live="polite"
     >
-      <p className="status-title">{title}</p>
-      {detail && <p className="status-detail">{detail}</p>}
-      {backendError && phase !== 'error' && (
-        <p className="status-subnote">
-          Backend server list unavailable ({backendError}) — running with custom
-          servers only.
-        </p>
-      )}
+      <span className="status-dot" aria-hidden="true" />
+      <div className="status-body">
+        <p className="status-title">{title}</p>
+        {detail && <p className="status-detail">{detail}</p>}
+        {backendError && phase !== 'error' && (
+          <p className="status-subnote">
+            Backend server list unavailable ({backendError}) — running with
+            custom servers only.
+          </p>
+        )}
+      </div>
     </section>
   );
 }

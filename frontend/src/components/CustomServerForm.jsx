@@ -47,9 +47,14 @@ export default function CustomServerForm({
 
   return (
     <section className="custom-server-card" aria-label="Add custom server">
+      <div className="card-heading-row">
+        <h2 className="card-heading">Add Server or Domain</h2>
+        <span className="card-subheading">Session-only test target</span>
+      </div>
+
       <form className="custom-server-form" onSubmit={handleSubmit} noValidate>
         <div className="form-field form-field-url">
-          <label htmlFor="custom-server-url">Check domain or server URL</label>
+          <label htmlFor="custom-server-url">Domain or server URL</label>
           <input
             id="custom-server-url"
             type="text"
@@ -100,7 +105,7 @@ export default function CustomServerForm({
             className="btn btn-secondary"
             disabled={disabled}
           >
-            Add server
+            + Add server
           </button>
         </div>
       </form>
@@ -112,11 +117,11 @@ export default function CustomServerForm({
       )}
 
       <p className="form-hint">
-        <strong>Public domain (no-cors)</strong> measures browser-to-site RTT
-        to <code>&#123;url&#125;/</code> (status codes are hidden by browser
-        CORS, and sites with strict <code>Cross-Origin-Resource-Policy</code>{' '}
-        headers may still fail). <strong>Backend /ping (CORS)</strong> strictly
-        checks <code>&#123;url&#125;/ping</code> for HTTP 2xx.
+        <strong>Public domain (no-cors)</strong> measures RTT to{' '}
+        <code>&#123;url&#125;/</code> (status codes hidden by CORS; strict{' '}
+        <code>Cross-Origin-Resource-Policy</code> sites may still fail).{' '}
+        <strong>Backend /ping (CORS)</strong> strictly checks{' '}
+        <code>&#123;url&#125;/ping</code> for HTTP 2xx.
       </p>
     </section>
   );
