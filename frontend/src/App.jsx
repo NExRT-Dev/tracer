@@ -22,6 +22,7 @@ export default function App() {
   const [rankedResults, setRankedResults] = useState([]);
   const [liveResultsById, setLiveResultsById] = useState({});
   const [backendError, setBackendError] = useState('');
+  const [skippedEntries, setSkippedEntries] = useState([]);
   const [completedAttempts, setCompletedAttempts] = useState(0);
   const [totalAttempts, setTotalAttempts] = useState(0);
   const [attemptProgressByServer, setAttemptProgressByServer] = useState({});
@@ -124,13 +125,20 @@ export default function App() {
 
       setPhase('loading');
       setBackendError('');
+      setSkippedEntries([]);
       resetTestProgress();
 
       let latestBackend = [];
       let fetchErrorMessage = '';
+      let skipped = [];
 
       try {
-        latestBackend = await fetchServers({ signal: controller.signal });
+        latestBackend = await fetchServers({
+          signal: controller.signal,
+          onSkippedEntries: (entries) => {
+            skipped = entries;
+          },
+        });
       } catch (error) {
         if (error?.name === 'AbortError' || runIdRef.current !== currentRunId) {
           return;
@@ -144,6 +152,7 @@ export default function App() {
 
       setBackendServers(latestBackend);
       setBackendError(fetchErrorMessage);
+      setSkippedEntries(skipped);
 
       const latestServers = mergeServerLists(
         latestBackend,
@@ -259,6 +268,7 @@ export default function App() {
           nearestResult={nearestResult}
           errorMessage={backendError}
           backendError={backendError}
+          skippedEntries={skippedEntries}
         />
 
         <SummaryCards

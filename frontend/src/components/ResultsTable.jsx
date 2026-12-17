@@ -109,7 +109,7 @@ export default function ResultsTable({
           <thead>
             <tr>
               <th scope="col" className="col-rank">#</th>
-              <th scope="col">Server</th>
+              <th scope="col" className="col-server">Server</th>
               <th scope="col">Region</th>
               <th scope="col">Min</th>
               <th scope="col">Median</th>
@@ -143,7 +143,7 @@ export default function ResultsTable({
                           {item.rank}
                         </span>
                       </td>
-                      <td>
+                      <td className="col-server">
                         <div className="server-name">
                           {item.server.name}
                           {item.server.isCustom && (
@@ -224,7 +224,7 @@ export default function ResultsTable({
                       <td className="col-rank">
                         <span className="rank-pill">{idx + 1}</span>
                       </td>
-                      <td>
+                      <td className="col-server">
                         <div className="server-name">
                           {server.name}
                           {server.isCustom && (
