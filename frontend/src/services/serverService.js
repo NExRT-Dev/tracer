@@ -47,9 +47,14 @@ export function validateServerEntry(entry, index) {
 
 /**
  * Fetches and validates the configured server list from GET /api/servers.
+ * Skips malformed/invalid-URL entries with a warning instead of failing valid servers.
  * Never substitutes hardcoded fallback servers on failure.
  */
-export async function fetchServers({ signal, baseUrl = getApiBaseUrl() } = {}) {
+export async function fetchServers({
+  signal,
+  baseUrl = getApiBaseUrl(),
+  onSkippedEntries,
+} = {}) {
   const endpoint = `${baseUrl}/api/servers`;
 
   let response;

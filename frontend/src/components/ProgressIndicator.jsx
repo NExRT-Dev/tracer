@@ -10,7 +10,7 @@ export default function ProgressIndicator({ completed, total, isActive }) {
     <section className="progress-section" aria-label="Test progress">
       <div className="progress-header">
         <span className="progress-label">
-          {isActive ? 'Probing servers' : 'Completed probes'}
+          {isActive ? 'Live Probe Progress' : 'Probe Run Complete'}
         </span>
         <span className="progress-numbers">
           {clampedCompleted} / {total} attempts ({percent}%)
@@ -24,7 +24,10 @@ export default function ProgressIndicator({ completed, total, isActive }) {
         aria-valuenow={clampedCompleted}
         aria-label={`Completed ${clampedCompleted} of ${total} probe attempts`}
       >
-        <div className="progress-fill" style={{ width: `${percent}%` }} />
+        <div
+          className={`progress-fill ${isActive ? 'progress-fill-active' : ''}`}
+          style={{ width: `${percent}%` }}
+        />
       </div>
     </section>
   );

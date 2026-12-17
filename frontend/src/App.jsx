@@ -4,6 +4,7 @@ import ProgressIndicator from './components/ProgressIndicator.jsx';
 import ResultsTable from './components/ResultsTable.jsx';
 import RunControls from './components/RunControls.jsx';
 import StatusMessage from './components/StatusMessage.jsx';
+import SummaryCards from './components/SummaryCards.jsx';
 import {
   ATTEMPTS_PER_SERVER,
   REQUEST_TIMEOUT_MS,
@@ -21,6 +22,7 @@ export default function App() {
   const [rankedResults, setRankedResults] = useState([]);
   const [liveResultsById, setLiveResultsById] = useState({});
   const [backendError, setBackendError] = useState('');
+  const [skippedEntries, setSkippedEntries] = useState([]);
   const [completedAttempts, setCompletedAttempts] = useState(0);
   const [totalAttempts, setTotalAttempts] = useState(0);
   const [attemptProgressByServer, setAttemptProgressByServer] = useState({});
@@ -123,13 +125,20 @@ export default function App() {
 
       setPhase('loading');
       setBackendError('');
+      setSkippedEntries([]);
       resetTestProgress();
 
       let latestBackend = [];
       let fetchErrorMessage = '';
+      let skipped = [];
 
       try {
-        latestBackend = await fetchServers({ signal: controller.signal });
+        latestBackend = await fetchServers({
+          signal: controller.signal,
+          onSkippedEntries: (entries) => {
+            skipped = entries;
+          },
+        });
       } catch (error) {
         if (error?.name === 'AbortError' || runIdRef.current !== currentRunId) {
           return;
@@ -143,6 +152,7 @@ export default function App() {
 
       setBackendServers(latestBackend);
       setBackendError(fetchErrorMessage);
+      setSkippedEntries(skipped);
 
       const latestServers = mergeServerLists(
         latestBackend,
@@ -213,58 +223,85 @@ export default function App() {
   const isBusy = phase === 'loading' || phase === 'testing';
 
   return (
-    <main className="app-container">
-      <header className="app-header">
-        <div>
-          <h1>Server Latency Checker</h1>
-          <p className="app-subtitle">
-            Measures HTTP <code>/ping</code> round-trip timing from your browser
-            (5 attempts per server; attempt 1 discarded for DNS/TLS warm-up;
-            ranked by median latency).
-          </p>
-        </div>
-        <RunControls
+    <div className="page-backdrop">
+      <main className="app-container">
+        <header className="app-header">
+          <div className="brand-block">
+            <div className="brand-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 20h.01" strokeLinecap="round" />
+                <path d="M8.5 16.4a5 5 0 0 1 7 0" strokeLinecap="round" />
+                <path d="M5 12.85a10 10 0 0 1 14 0" strokeLinecap="round" />
+                <path d="M2 8.82a15 15 0 0 1 20 0" strokeLinecap="round" />
+              </svg>
+            </div>
+            <div>
+              <h1>Server Latency Checker</h1>
+              <p className="app-subtitle">
+                Application-level HTTP round-trip latency from your browser to
+                configured servers.
+              </p>
+              <div className="spec-pills">
+                <span className="spec-pill">5 probes / server</span>
+                <span className="spec-pill">Attempt 1 warm-up discarded</span>
+                <span className="spec-pill">3,000 ms timeout</span>
+                <span className="spec-pill">Ranked by median</span>
+              </div>
+            </div>
+          </div>
+
+          <RunControls
+            phase={phase}
+            hasRunOnce={hasRunOnce}
+            hasServers={servers.length > 0}
+            hasBackendError={Boolean(backendError)}
+            onRunTest={handleRunTest}
+            onRetryFetch={handleRetryFetch}
+          />
+        </header>
+
+        <StatusMessage
           phase={phase}
-          hasRunOnce={hasRunOnce}
-          hasServers={servers.length > 0}
-          hasBackendError={Boolean(backendError)}
-          onRunTest={handleRunTest}
-          onRetryFetch={handleRetryFetch}
+          serverCount={servers.length}
+          completedAttempts={completedAttempts}
+          totalAttempts={totalAttempts}
+          nearestResult={nearestResult}
+          errorMessage={backendError}
+          backendError={backendError}
+          skippedEntries={skippedEntries}
         />
-      </header>
 
-      <StatusMessage
-        phase={phase}
-        serverCount={servers.length}
-        completedAttempts={completedAttempts}
-        totalAttempts={totalAttempts}
-        nearestResult={nearestResult}
-        errorMessage={backendError}
-        backendError={backendError}
-      />
-
-      <CustomServerForm
-        existingServers={servers}
-        disabled={isBusy}
-        onAddServer={handleAddCustomServer}
-      />
-
-      {(phase === 'testing' || (phase === 'completed' && totalAttempts > 0)) && (
-        <ProgressIndicator
-          completed={completedAttempts}
-          total={totalAttempts}
-          isActive={phase === 'testing'}
+        <SummaryCards
+          servers={servers}
+          rankedResults={rankedResults}
+          completedAttempts={completedAttempts}
+          totalAttempts={totalAttempts}
+          phase={phase}
         />
-      )}
 
-      <ResultsTable
-        servers={servers}
-        rankedResults={rankedResults}
-        liveResultsById={liveResultsById}
-        attemptProgressByServer={attemptProgressByServer}
-        phase={phase}
-        onRemoveCustomServer={handleRemoveCustomServer}
-      />
-    </main>
+        {(phase === 'testing' || (phase === 'completed' && totalAttempts > 0)) && (
+          <ProgressIndicator
+            completed={completedAttempts}
+            total={totalAttempts}
+            isActive={phase === 'testing'}
+          />
+        )}
+
+        <CustomServerForm
+          existingServers={servers}
+          disabled={isBusy}
+          onAddServer={handleAddCustomServer}
+        />
+
+        <ResultsTable
+          servers={servers}
+          rankedResults={rankedResults}
+          liveResultsById={liveResultsById}
+          attemptProgressByServer={attemptProgressByServer}
+          phase={phase}
+          onRemoveCustomServer={handleRemoveCustomServer}
+        />
+      </main>
+    </div>
   );
 }

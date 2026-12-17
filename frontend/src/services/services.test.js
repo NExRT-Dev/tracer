@@ -38,7 +38,7 @@ describe('serverService', () => {
     );
   });
 
-  it('rejects non-array and malformed server responses', async () => {
+  it('rejects non-array server responses and skips invalid entries without failing valid ones', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ servers: [] }),
@@ -48,13 +48,26 @@ describe('serverService', () => {
       'Server list API must return a JSON array.'
     );
 
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const onSkippedEntries = vi.fn();
+
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => [{ id: 'sg', name: 'Singapore', region: 'APAC', url: 'not-a-url' }],
+      json: async () => [
+        { id: 'bad', name: 'Broken', region: 'EU', url: 'not-a-url' },
+        { id: 'sg', name: 'Singapore', region: 'APAC', url: 'https://sg.example.com/' },
+      ],
     });
 
     const servers = await fetchServers({ baseUrl: '' });
-    expect(servers).toEqual([]);
+    expect(servers).toEqual([
+      {
+        id: 'sg',
+        name: 'Singapore',
+        region: 'APAC',
+        url: 'https://sg.example.com',
+      },
+    ]);
   });
 
   it('skips invalid entries and returns valid servers', async () => {

@@ -30,6 +30,39 @@ function getStatusBadgeClass(status) {
   }
 }
 
+function AttemptDots({ attempts = [] }) {
+  if (!attempts || attempts.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="attempt-dots" aria-label="Sample attempt breakdown">
+      {attempts.map((attempt, index) => {
+        const isWarmup = index === 0;
+        const stateClass = attempt.ok
+          ? isWarmup
+            ? 'dot-warmup'
+            : 'dot-ok'
+          : 'dot-fail';
+        const label = isWarmup ? `Attempt 1 (warm-up)` : `Attempt ${attempt.attemptIndex}`;
+        const detail = attempt.ok
+          ? `${attempt.elapsedMs.toFixed(1)} ms`
+          : attempt.error || 'Failed';
+
+        return (
+          <span
+            key={attempt.attemptIndex}
+            className={`attempt-dot ${stateClass}`}
+            title={`${label}: ${detail}`}
+          >
+            {isWarmup ? 'W' : attempt.attemptIndex}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ResultsTable({
   servers,
   rankedResults,
@@ -45,128 +78,206 @@ export default function ResultsTable({
   }
 
   const isTesting = phase === 'testing' || phase === 'loading';
+  const maxMedian = showRanked
+    ? Math.max(
+        1,
+        ...rankedResults
+          .map((item) => item.stats.median)
+          .filter((val) => typeof val === 'number' && Number.isFinite(val))
+      )
+    : 1;
 
   return (
-    <div className="table-wrapper">
-      <table className="results-table">
-        <thead>
-          <tr>
-            <th scope="col">Server</th>
-            <th scope="col">Region</th>
-            <th scope="col">Min</th>
-            <th scope="col">Median</th>
-            <th scope="col">Max</th>
-            <th scope="col">Jitter</th>
-            <th scope="col">Loss</th>
-            <th scope="col">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {showRanked
-            ? rankedResults.map((item) => (
-                <tr
-                  key={item.server.id}
-                  className={item.isNearest ? 'row-nearest' : undefined}
-                >
-                  <td>
-                    <div className="server-name">
-                      {item.server.name}
-                      {item.server.isCustom && (
-                        <span className="custom-tag">
-                          {item.server.probeMode === 'reachability'
-                            ? 'Public URL'
-                            : 'Custom'}
-                        </span>
-                      )}
-                    </div>
-                    <div className="server-url">{item.server.url}</div>
-                  </td>
-                  <td>{item.server.region}</td>
-                  <td>{formatMs(item.stats.min)}</td>
-                  <td className="cell-median">{formatMs(item.stats.median)}</td>
-                  <td>{formatMs(item.stats.max)}</td>
-                  <td>{formatMs(item.stats.jitter)}</td>
-                  <td>{formatLoss(item.stats.lossPercent)}</td>
-                  <td>
-                    <div className="status-cell">
-                      <span className={getStatusBadgeClass(item.status)}>
-                        {item.status}
-                      </span>
-                      {item.server.isCustom && (
-                        <button
-                          type="button"
-                          className="btn-link-remove"
-                          onClick={() => onRemoveCustomServer?.(item.server.id)}
-                          disabled={isTesting}
-                          aria-label={`Remove ${item.server.name}`}
+    <section className="table-card" aria-label="Latency test results">
+      <div className="table-card-header">
+        <h2 className="card-heading">Server Results</h2>
+        <div className="legend-row" aria-hidden="true">
+          <span className="legend-item">
+            <span className="attempt-dot dot-warmup">W</span> Warm-up (excluded)
+          </span>
+          <span className="legend-item">
+            <span className="attempt-dot dot-ok">2</span> Usable sample
+          </span>
+          <span className="legend-item">
+            <span className="attempt-dot dot-fail">×</span> Failed
+          </span>
+        </div>
+      </div>
+
+      <div className="table-wrapper">
+        <table className="results-table">
+          <thead>
+            <tr>
+              <th scope="col" className="col-rank">#</th>
+              <th scope="col" className="col-server">Server</th>
+              <th scope="col">Region</th>
+              <th scope="col">Min</th>
+              <th scope="col">Median</th>
+              <th scope="col">Max</th>
+              <th scope="col">Jitter</th>
+              <th scope="col">Loss</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {showRanked
+              ? rankedResults.map((item) => {
+                  const hasMedian =
+                    typeof item.stats.median === 'number' &&
+                    Number.isFinite(item.stats.median);
+                  const barPercent = hasMedian
+                    ? Math.max(8, Math.min(100, Math.round((item.stats.median / maxMedian) * 100)))
+                    : 0;
+
+                  return (
+                    <tr
+                      key={item.server.id}
+                      className={item.isNearest ? 'row-nearest' : undefined}
+                    >
+                      <td className="col-rank">
+                        <span
+                          className={`rank-pill ${
+                            item.isNearest ? 'rank-pill-nearest' : ''
+                          }`}
                         >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            : servers.map((server) => {
-                const live = liveResultsById[server.id];
-                const doneCount = attemptProgressByServer[server.id] ?? 0;
-
-                let statusText = 'Ready';
-                if (live) {
-                  statusText =
-                    live.stats.usableCount > 0
-                      ? 'Measured'
-                      : live.stats.warmupSucceeded
-                        ? SERVER_STATUS.NO_USABLE_SAMPLES
-                        : SERVER_STATUS.UNREACHABLE;
-                } else if (phase === 'testing') {
-                  statusText = `Probing (${doneCount}/5)`;
-                }
-
-                return (
-                  <tr key={server.id}>
-                    <td>
-                      <div className="server-name">
-                        {server.name}
-                        {server.isCustom && (
-                          <span className="custom-tag">
-                            {server.probeMode === 'reachability'
-                              ? 'Public URL'
-                              : 'Custom'}
+                          {item.rank}
+                        </span>
+                      </td>
+                      <td className="col-server">
+                        <div className="server-name">
+                          {item.server.name}
+                          {item.server.isCustom && (
+                            <span className="custom-tag">
+                              {item.server.probeMode === 'reachability'
+                                ? 'Public URL'
+                                : 'Custom'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="server-url">{item.server.url}</div>
+                        <AttemptDots attempts={item.attempts} />
+                      </td>
+                      <td>
+                        <span className="region-pill">{item.server.region}</span>
+                      </td>
+                      <td className="num-cell">{formatMs(item.stats.min)}</td>
+                      <td className="num-cell cell-median">
+                        <div>{formatMs(item.stats.median)}</div>
+                        {hasMedian && (
+                          <div className="latency-bar-track" aria-hidden="true">
+                            <div
+                              className={`latency-bar-fill ${
+                                item.isNearest ? 'latency-bar-nearest' : ''
+                              }`}
+                              style={{ width: `${barPercent}%` }}
+                            />
+                          </div>
+                        )}
+                      </td>
+                      <td className="num-cell">{formatMs(item.stats.max)}</td>
+                      <td className="num-cell">{formatMs(item.stats.jitter)}</td>
+                      <td className="num-cell">{formatLoss(item.stats.lossPercent)}</td>
+                      <td>
+                        <div className="status-cell">
+                          <span className={getStatusBadgeClass(item.status)}>
+                            {item.status}
                           </span>
-                        )}
-                      </div>
-                      <div className="server-url">{server.url}</div>
-                    </td>
-                    <td>{server.region}</td>
-                    <td>{live ? formatMs(live.stats.min) : '...'}</td>
-                    <td className="cell-median">
-                      {live ? formatMs(live.stats.median) : '...'}
-                    </td>
-                    <td>{live ? formatMs(live.stats.max) : '...'}</td>
-                    <td>{live ? formatMs(live.stats.jitter) : '...'}</td>
-                    <td>{live ? formatLoss(live.stats.lossPercent) : '...'}</td>
-                    <td>
-                      <div className="status-cell">
-                        <span className="badge badge-pending">{statusText}</span>
-                        {server.isCustom && (
-                          <button
-                            type="button"
-                            className="btn-link-remove"
-                            onClick={() => onRemoveCustomServer?.(server.id)}
-                            disabled={isTesting}
-                            aria-label={`Remove ${server.name}`}
-                          >
-                            Remove
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-        </tbody>
-      </table>
-    </div>
+                          {item.server.isCustom && (
+                            <button
+                              type="button"
+                              className="btn-link-remove"
+                              onClick={() => onRemoveCustomServer?.(item.server.id)}
+                              disabled={isTesting}
+                              aria-label={`Remove ${item.server.name}`}
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              : servers.map((server, idx) => {
+                  const live = liveResultsById[server.id];
+                  const doneCount = attemptProgressByServer[server.id] ?? 0;
+
+                  let statusText = 'Ready';
+                  let badgeClass = 'badge badge-pending';
+                  if (live) {
+                    if (live.stats.usableCount > 0) {
+                      statusText = 'Measured';
+                      badgeClass = 'badge badge-reachable';
+                    } else if (live.stats.warmupSucceeded) {
+                      statusText = SERVER_STATUS.NO_USABLE_SAMPLES;
+                      badgeClass = 'badge badge-warning';
+                    } else {
+                      statusText = SERVER_STATUS.UNREACHABLE;
+                      badgeClass = 'badge badge-unreachable';
+                    }
+                  } else if (phase === 'testing') {
+                    statusText = `Probing (${doneCount}/5)`;
+                  }
+
+                  return (
+                    <tr key={server.id}>
+                      <td className="col-rank">
+                        <span className="rank-pill">{idx + 1}</span>
+                      </td>
+                      <td className="col-server">
+                        <div className="server-name">
+                          {server.name}
+                          {server.isCustom && (
+                            <span className="custom-tag">
+                              {server.probeMode === 'reachability'
+                                ? 'Public URL'
+                                : 'Custom'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="server-url">{server.url}</div>
+                        {live && <AttemptDots attempts={live.attempts} />}
+                      </td>
+                      <td>
+                        <span className="region-pill">{server.region}</span>
+                      </td>
+                      <td className="num-cell">
+                        {live ? formatMs(live.stats.min) : '...'}
+                      </td>
+                      <td className="num-cell cell-median">
+                        {live ? formatMs(live.stats.median) : '...'}
+                      </td>
+                      <td className="num-cell">
+                        {live ? formatMs(live.stats.max) : '...'}
+                      </td>
+                      <td className="num-cell">
+                        {live ? formatMs(live.stats.jitter) : '...'}
+                      </td>
+                      <td className="num-cell">
+                        {live ? formatLoss(live.stats.lossPercent) : '...'}
+                      </td>
+                      <td>
+                        <div className="status-cell">
+                          <span className={badgeClass}>{statusText}</span>
+                          {server.isCustom && (
+                            <button
+                              type="button"
+                              className="btn-link-remove"
+                              onClick={() => onRemoveCustomServer?.(server.id)}
+                              disabled={isTesting}
+                              aria-label={`Remove ${server.name}`}
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

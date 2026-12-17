@@ -16,16 +16,6 @@ export default function RunControls({
 
   return (
     <div className="run-controls">
-      <button
-        type="button"
-        className="btn btn-primary"
-        onClick={onRunTest}
-        disabled={isBusy || (!hasServers && phase !== 'empty')}
-        aria-busy={isBusy}
-      >
-        {buttonLabel}
-      </button>
-
       {(phase === 'error' || hasBackendError) && (
         <button
           type="button"
@@ -33,9 +23,22 @@ export default function RunControls({
           onClick={onRetryFetch}
           disabled={isBusy}
         >
-          Retry loading servers
+          Retry backend
         </button>
       )}
+
+      <button
+        type="button"
+        className="btn btn-primary"
+        onClick={onRunTest}
+        disabled={isBusy || (!hasServers && phase !== 'empty')}
+        aria-busy={isBusy}
+      >
+        <span className={`btn-icon ${phase === 'testing' ? 'spin' : ''}`} aria-hidden="true">
+          {phase === 'testing' ? '↻' : '▶'}
+        </span>
+        <span>{buttonLabel}</span>
+      </button>
     </div>
   );
 }
