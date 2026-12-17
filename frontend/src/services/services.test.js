@@ -59,7 +59,7 @@ describe('serverService', () => {
       ],
     });
 
-    const servers = await fetchServers({ baseUrl: '', onSkippedEntries });
+    const servers = await fetchServers({ baseUrl: '' });
     expect(servers).toEqual([
       {
         id: 'sg',
@@ -68,14 +68,29 @@ describe('serverService', () => {
         url: 'https://sg.example.com',
       },
     ]);
-    expect(onSkippedEntries).toHaveBeenCalledWith([
-      {
-        index: 0,
-        id: 'bad',
-        reason: 'Invalid server entry "bad": invalid "url".',
-      },
+  });
+
+  it('skips invalid entries and returns valid servers', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [
+        { id: 'sg', name: 'Singapore', region: 'APAC', url: 'https://sg.example.com' },
+        { id: 'bad', name: 'Bad Server', region: 'TEST', url: 'not-a-url' },
+        { id: 'us', name: 'United States', region: 'NA', url: 'http://us.example.com' },
+      ],
+    });
+
+    const servers = await fetchServers({ baseUrl: 'http://localhost:3000' });
+    expect(servers).toEqual([
+      { id: 'sg', name: 'Singapore', region: 'APAC', url: 'https://sg.example.com' },
+      { id: 'us', name: 'United States', region: 'NA', url: 'http://us.example.com' },
     ]);
-    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('Skipping invalid server entry at index 1')
+    );
+    warnSpy.mockRestore();
   });
 
   it('throws on non-2xx responses without falling back to hardcoded servers', async () => {
