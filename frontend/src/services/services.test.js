@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchServers } from './serverService.js';
-import { probeAllServers, probeServer } from './latencyService.js';
+import {
+  probeAllServers,
+  probeDomainViaBackend,
+  probeServer,
+} from './latencyService.js';
 
 const originalFetch = globalThis.fetch;
 
@@ -157,27 +161,64 @@ describe('latencyService', () => {
     await expect(probeAllServers([])).resolves.toEqual([]);
   });
 
-  it('probes public domains using no-cors reachability mode without /ping', async () => {
+  it('delegates public domain probing to backend POST /api/probe/ and maps attempts', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
-      type: 'opaque',
-      ok: false,
-      status: 0,
+      ok: true,
+      json: async () => ({
+        url: 'https://google.com',
+        total_attempts: 5,
+        successful_attempts: 4,
+        failed_attempts: 1,
+        results: [
+          { attempt: 1, success: true, status_code: 200, response_time_ms: 140.5, error: null },
+          { attempt: 2, success: true, status_code: 200, response_time_ms: 82.1, error: null },
+          { attempt: 3, success: true, status_code: 200, response_time_ms: 91.4, error: null },
+          { attempt: 4, success: false, status_code: null, response_time_ms: null, error: 'Request timed out.' },
+          { attempt: 5, success: true, status_code: 200, response_time_ms: 88.0, error: null },
+        ],
+      }),
     });
 
-    const server = {
-      id: 'custom-1',
-      name: 'www.google.com',
-      region: 'Custom',
-      url: 'https://www.google.com',
-      probeMode: 'reachability',
-    };
+    const probed = await probeDomainViaBackend('google.com', {
+      label: 'Google',
+      baseUrl: 'http://127.0.0.1:8000',
+    });
 
-    const result = await probeServer(server, { attempts: 5 });
-    expect(result.attempts).toHaveLength(5);
-    expect(result.attempts.every((a) => a.ok && typeof a.elapsedMs === 'number')).toBe(true);
     expect(globalThis.fetch).toHaveBeenCalledWith(
-      expect.stringMatching(/^https:\/\/www\.google\.com\/\?t=/),
-      expect.objectContaining({ mode: 'no-cors', cache: 'no-store' })
+      'http://127.0.0.1:8000/api/probe/',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: 'google.com' }),
+        cache: 'no-store',
+      })
     );
+    expect(probed.server).toMatchObject({
+      name: 'Google',
+      region: 'Backend Probe',
+      url: 'https://google.com',
+      isBackendDomainProbe: true,
+    });
+    expect(probed.attempts).toEqual([
+      { attemptIndex: 1, ok: true, elapsedMs: 140.5, error: null },
+      { attemptIndex: 2, ok: true, elapsedMs: 82.1, error: null },
+      { attemptIndex: 3, ok: true, elapsedMs: 91.4, error: null },
+      { attemptIndex: 4, ok: false, elapsedMs: null, error: 'Request timed out.' },
+      { attemptIndex: 5, ok: true, elapsedMs: 88.0, error: null },
+    ]);
+  });
+
+  it('surfaces backend validation errors from POST /api/probe/', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        url: ['Local and internal hostnames are not allowed.'],
+      }),
+    });
+
+    await expect(
+      probeDomainViaBackend('localhost:8000', { baseUrl: 'http://127.0.0.1:8000' })
+    ).rejects.toThrow('Local and internal hostnames are not allowed.');
   });
 });

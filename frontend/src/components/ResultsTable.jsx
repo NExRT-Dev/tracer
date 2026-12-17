@@ -69,7 +69,7 @@ export default function ResultsTable({
   liveResultsById = {},
   attemptProgressByServer,
   phase,
-  onRemoveCustomServer,
+  onRemoveProbedDomain,
 }) {
   const showRanked = phase === 'completed' && rankedResults.length > 0;
 
@@ -146,12 +146,8 @@ export default function ResultsTable({
                       <td className="col-server">
                         <div className="server-name">
                           {item.server.name}
-                          {item.server.isCustom && (
-                            <span className="custom-tag">
-                              {item.server.probeMode === 'reachability'
-                                ? 'Public URL'
-                                : 'Custom'}
-                            </span>
+                          {item.server.isBackendDomainProbe && (
+                            <span className="custom-tag">Backend Probe</span>
                           )}
                         </div>
                         <div className="server-url">{item.server.url}</div>
@@ -182,11 +178,11 @@ export default function ResultsTable({
                           <span className={getStatusBadgeClass(item.status)}>
                             {item.status}
                           </span>
-                          {item.server.isCustom && (
+                          {item.server.isBackendDomainProbe && (
                             <button
                               type="button"
                               className="btn-link-remove"
-                              onClick={() => onRemoveCustomServer?.(item.server.id)}
+                              onClick={() => onRemoveProbedDomain?.(item.server.id)}
                               disabled={isTesting}
                               aria-label={`Remove ${item.server.name}`}
                             >
@@ -227,12 +223,8 @@ export default function ResultsTable({
                       <td className="col-server">
                         <div className="server-name">
                           {server.name}
-                          {server.isCustom && (
-                            <span className="custom-tag">
-                              {server.probeMode === 'reachability'
-                                ? 'Public URL'
-                                : 'Custom'}
-                            </span>
+                          {server.isBackendDomainProbe && (
+                            <span className="custom-tag">Backend Probe</span>
                           )}
                         </div>
                         <div className="server-url">{server.url}</div>
@@ -242,28 +234,28 @@ export default function ResultsTable({
                         <span className="region-pill">{server.region}</span>
                       </td>
                       <td className="num-cell">
-                        {live ? formatMs(live.stats.min) : '...'}
+                        {live ? formatMs(live.stats.min) : phase === 'testing' ? '...' : 'N/A'}
                       </td>
                       <td className="num-cell cell-median">
-                        {live ? formatMs(live.stats.median) : '...'}
+                        {live ? formatMs(live.stats.median) : phase === 'testing' ? '...' : 'N/A'}
                       </td>
                       <td className="num-cell">
-                        {live ? formatMs(live.stats.max) : '...'}
+                        {live ? formatMs(live.stats.max) : phase === 'testing' ? '...' : 'N/A'}
                       </td>
                       <td className="num-cell">
-                        {live ? formatMs(live.stats.jitter) : '...'}
+                        {live ? formatMs(live.stats.jitter) : phase === 'testing' ? '...' : 'N/A'}
                       </td>
                       <td className="num-cell">
-                        {live ? formatLoss(live.stats.lossPercent) : '...'}
+                        {live ? formatLoss(live.stats.lossPercent) : phase === 'testing' ? '...' : 'N/A'}
                       </td>
                       <td>
                         <div className="status-cell">
                           <span className={badgeClass}>{statusText}</span>
-                          {server.isCustom && (
+                          {server.isBackendDomainProbe && (
                             <button
                               type="button"
                               className="btn-link-remove"
-                              onClick={() => onRemoveCustomServer?.(server.id)}
+                              onClick={() => onRemoveProbedDomain?.(server.id)}
                               disabled={isTesting}
                               aria-label={`Remove ${server.name}`}
                             >

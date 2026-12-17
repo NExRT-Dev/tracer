@@ -5,8 +5,9 @@ export default function StatusMessage({
   totalAttempts,
   nearestResult,
   errorMessage,
-  backendError,
   skippedEntries = [],
+  errorAttemptId = 0,
+  errorWasRunAttempt = false,
 }) {
   let variant = 'info';
   let title = 'Ready';
@@ -18,18 +19,22 @@ export default function StatusMessage({
     detail = 'Requesting the latest server list from GET /api/servers.';
   } else if (phase === 'error') {
     variant = 'error';
-    title = 'Could not load server list';
-    detail = errorMessage || 'An unexpected API error occurred.';
+    title = errorWasRunAttempt
+      ? 'Backend is not connected — cannot run test'
+      : 'Backend is not connected';
+    detail =
+      errorMessage ||
+      'Unable to reach the Django backend API. Start Django and try again.';
   } else if (phase === 'empty') {
     variant = 'warning';
     title = 'No servers configured';
     detail =
-      'GET /api/servers returned an empty list. Add entries to backend/servers.json or add a server below.';
+      'GET /api/servers returned an empty list. Add entries to backend/servers.json or add a public domain below, then click "Run test".';
   } else if (phase === 'ready') {
     variant = 'info';
-    title = `Loaded ${serverCount} ${serverCount === 1 ? 'server' : 'servers'}`;
+    title = `Ready with ${serverCount} ${serverCount === 1 ? 'server' : 'servers'}`;
     detail =
-      'Click "Run test" to send 5 sequential HTTP probes per server in parallel.';
+      'Add any public domains below if desired, then click "Run test" to start probing.';
   } else if (phase === 'testing') {
     variant = 'info';
     title = `Probing ${serverCount} ${serverCount === 1 ? 'server' : 'servers'} in parallel...`;
@@ -49,7 +54,10 @@ export default function StatusMessage({
 
   return (
     <section
-      className={`status-banner status-${variant}`}
+      key={variant === 'error' ? `err-${errorAttemptId}` : variant}
+      className={`status-banner status-${variant} ${
+        variant === 'error' && errorAttemptId > 1 ? 'status-error-shake' : ''
+      }`}
       role={variant === 'error' ? 'alert' : 'status'}
       aria-live="polite"
     >
@@ -57,12 +65,6 @@ export default function StatusMessage({
       <div className="status-body">
         <p className="status-title">{title}</p>
         {detail && <p className="status-detail">{detail}</p>}
-        {backendError && phase !== 'error' && (
-          <p className="status-subnote">
-            Backend server list unavailable ({backendError}) — running with
-            custom servers only.
-          </p>
-        )}
         {skippedEntries.length > 0 && phase !== 'error' && (
           <p className="status-subnote">
             Skipped {skippedEntries.length} invalid{' '}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CustomServerForm from './components/CustomServerForm.jsx';
+import LatencyGauge from './components/LatencyGauge.jsx';
 import ProgressIndicator from './components/ProgressIndicator.jsx';
 import ResultsTable from './components/ResultsTable.jsx';
 import RunControls from './components/RunControls.jsx';
@@ -11,15 +12,35 @@ import {
   probeServer,
 } from './services/latencyService.js';
 import { fetchServers } from './services/serverService.js';
-import { mergeServerLists } from './utils/customServer.js';
 import { rankServerResults } from './utils/ranking.js';
 import { calculateServerStatistics } from './utils/statistics.js';
 
+function mergeServerLists(backendServers = [], domainServers = []) {
+  const seenUrls = new Set(backendServers.map((s) => s.url.toLowerCase()));
+  const uniqueDomains = domainServers.filter(
+    (s) => !seenUrls.has(s.url.toLowerCase())
+  );
+  return [...backendServers, ...uniqueDomains];
+}
+
+function getInitialTheme() {
+  try {
+    const saved = window.localStorage.getItem('latency-checker-theme');
+    if (saved === 'light' || saved === 'dark') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'dark';
+}
+
 export default function App() {
+  const [theme, setTheme] = useState(getInitialTheme);
   const [phase, setPhase] = useState('loading');
   const [backendServers, setBackendServers] = useState([]);
-  const [customServers, setCustomServers] = useState([]);
-  const [rankedResults, setRankedResults] = useState([]);
+  const [domainServers, setDomainServers] = useState([]);
+  const [rawResultsById, setRawResultsById] = useState({});
   const [liveResultsById, setLiveResultsById] = useState({});
   const [backendError, setBackendError] = useState('');
   const [skippedEntries, setSkippedEntries] = useState([]);
@@ -27,16 +48,28 @@ export default function App() {
   const [totalAttempts, setTotalAttempts] = useState(0);
   const [attemptProgressByServer, setAttemptProgressByServer] = useState({});
   const [hasRunOnce, setHasRunOnce] = useState(false);
+  const [errorAttemptId, setErrorAttemptId] = useState(0);
+  const [errorWasRunAttempt, setErrorWasRunAttempt] = useState(false);
 
   const runIdRef = useRef(0);
   const activeAbortRef = useRef(null);
-  const customServersRef = useRef(customServers);
-  customServersRef.current = customServers;
+  const domainServersRef = useRef(domainServers);
+  domainServersRef.current = domainServers;
 
   const servers = useMemo(
-    () => mergeServerLists(backendServers, customServers),
-    [backendServers, customServers]
+    () => mergeServerLists(backendServers, domainServers),
+    [backendServers, domainServers]
   );
+
+  const rankedResults = useMemo(() => {
+    if (phase !== 'completed') {
+      return [];
+    }
+    const entries = servers
+      .map((server) => rawResultsById[server.id])
+      .filter(Boolean);
+    return rankServerResults(entries).rankedResults;
+  }, [phase, servers, rawResultsById]);
 
   const cancelActiveRun = useCallback(() => {
     if (activeAbortRef.current) {
@@ -46,7 +79,7 @@ export default function App() {
   }, []);
 
   const resetTestProgress = useCallback(() => {
-    setRankedResults([]);
+    setRawResultsById({});
     setLiveResultsById({});
     setCompletedAttempts(0);
     setTotalAttempts(0);
@@ -94,29 +127,31 @@ export default function App() {
         return;
       }
 
-      const rawResults = settled.map((outcome, index) => {
-        if (outcome.status === 'fulfilled') {
-          return outcome.value;
-        }
-        return {
-          server: targetServers[index],
-          attempts: Array.from({ length: ATTEMPTS_PER_SERVER }, (_, i) => ({
-            attemptIndex: i + 1,
-            ok: false,
-            elapsedMs: null,
-            error: 'Probe execution error',
-          })),
-        };
+      const nextRawById = {};
+      settled.forEach((outcome, index) => {
+        const fallbackServer = targetServers[index];
+        const value =
+          outcome.status === 'fulfilled'
+            ? outcome.value
+            : {
+                server: fallbackServer,
+                attempts: Array.from({ length: ATTEMPTS_PER_SERVER }, (_, i) => ({
+                  attemptIndex: i + 1,
+                  ok: false,
+                  elapsedMs: null,
+                  error: 'Probe execution error',
+                })),
+              };
+        nextRawById[value.server.id] = value;
       });
 
-      const { rankedResults: ranked } = rankServerResults(rawResults);
-      setRankedResults(ranked);
+      setRawResultsById(nextRawById);
       setPhase('completed');
     },
     []
   );
 
-  const executeFetchAndProbe = useCallback(
+  const executeFetchAndMaybeProbe = useCallback(
     async ({ autoStart }) => {
       cancelActiveRun();
       const currentRunId = ++runIdRef.current;
@@ -129,7 +164,6 @@ export default function App() {
       resetTestProgress();
 
       let latestBackend = [];
-      let fetchErrorMessage = '';
       let skipped = [];
 
       try {
@@ -143,7 +177,12 @@ export default function App() {
         if (error?.name === 'AbortError' || runIdRef.current !== currentRunId) {
           return;
         }
-        fetchErrorMessage = error?.message || 'Failed to load server list.';
+        setBackendServers([]);
+        setBackendError(error?.message || 'Failed to load server list.');
+        setErrorWasRunAttempt(autoStart);
+        setErrorAttemptId((prev) => prev + 1);
+        setPhase('error');
+        return;
       }
 
       if (runIdRef.current !== currentRunId) {
@@ -151,16 +190,15 @@ export default function App() {
       }
 
       setBackendServers(latestBackend);
-      setBackendError(fetchErrorMessage);
       setSkippedEntries(skipped);
 
       const latestServers = mergeServerLists(
         latestBackend,
-        customServersRef.current
+        domainServersRef.current
       );
 
       if (latestServers.length === 0) {
-        setPhase(fetchErrorMessage ? 'error' : 'empty');
+        setPhase('empty');
         return;
       }
 
@@ -174,36 +212,41 @@ export default function App() {
     [cancelActiveRun, resetTestProgress, runProbesForServers]
   );
 
-  const handleRetryFetch = useCallback(() => {
-    executeFetchAndProbe({ autoStart: true });
-  }, [executeFetchAndProbe]);
+  const handleLoadServers = useCallback(() => {
+    executeFetchAndMaybeProbe({ autoStart: false });
+  }, [executeFetchAndMaybeProbe]);
 
   const handleRunTest = useCallback(() => {
-    executeFetchAndProbe({ autoStart: true });
-  }, [executeFetchAndProbe]);
+    executeFetchAndMaybeProbe({ autoStart: true });
+  }, [executeFetchAndMaybeProbe]);
 
-  const handleAddCustomServer = useCallback(
-    (newServer) => {
-      setCustomServers((prev) => [...prev, newServer]);
+  const handleAddDomain = useCallback(
+    (newDomainServer) => {
+      setDomainServers((prev) => [...prev, newDomainServer]);
       resetTestProgress();
-      setPhase((prevPhase) =>
-        prevPhase === 'loading' || prevPhase === 'testing' ? prevPhase : 'ready'
-      );
+      setPhase((prevPhase) => {
+        if (prevPhase === 'loading' || prevPhase === 'testing' || prevPhase === 'error') {
+          return prevPhase;
+        }
+        return 'ready';
+      });
     },
     [resetTestProgress]
   );
 
-  const handleRemoveCustomServer = useCallback(
+  const handleRemoveProbedDomain = useCallback(
     (serverId) => {
-      const nextCustom = customServersRef.current.filter(
+      const nextDomains = domainServersRef.current.filter(
         (item) => item.id !== serverId
       );
-      setCustomServers(nextCustom);
+      setDomainServers(nextDomains);
       resetTestProgress();
 
-      const remaining = mergeServerLists(backendServers, nextCustom);
-      if (remaining.length === 0) {
-        setPhase(backendError ? 'error' : 'empty');
+      const remaining = mergeServerLists(backendServers, nextDomains);
+      if (backendError) {
+        setPhase('error');
+      } else if (remaining.length === 0) {
+        setPhase('empty');
       } else {
         setPhase('ready');
       }
@@ -212,15 +255,25 @@ export default function App() {
   );
 
   useEffect(() => {
-    executeFetchAndProbe({ autoStart: true });
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      window.localStorage.setItem('latency-checker-theme', theme);
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    executeFetchAndMaybeProbe({ autoStart: false });
     return () => {
       runIdRef.current += 1;
       cancelActiveRun();
     };
-  }, [executeFetchAndProbe, cancelActiveRun]);
+  }, [executeFetchAndMaybeProbe, cancelActiveRun]);
 
   const nearestResult = rankedResults.find((item) => item.isNearest) ?? null;
   const isBusy = phase === 'loading' || phase === 'testing';
+  const backendUnavailable = phase === 'error' || Boolean(backendError);
 
   return (
     <div className="page-backdrop">
@@ -238,8 +291,9 @@ export default function App() {
             <div>
               <h1>Server Latency Checker</h1>
               <p className="app-subtitle">
-                Application-level HTTP round-trip latency from your browser to
-                configured servers.
+                Measures server latency via backend-configured{' '}
+                <code>/ping</code> endpoints and server-side{' '}
+                <code>/api/probe/</code> domain checks.
               </p>
               <div className="spec-pills">
                 <span className="spec-pill">5 probes / server</span>
@@ -250,14 +304,30 @@ export default function App() {
             </div>
           </div>
 
-          <RunControls
-            phase={phase}
-            hasRunOnce={hasRunOnce}
-            hasServers={servers.length > 0}
-            hasBackendError={Boolean(backendError)}
-            onRunTest={handleRunTest}
-            onRetryFetch={handleRetryFetch}
-          />
+          <div className="header-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-theme-toggle"
+              onClick={() =>
+                setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+              }
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              aria-pressed={theme === 'light'}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            >
+              <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+              <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+            </button>
+
+            <RunControls
+              phase={phase}
+              hasRunOnce={hasRunOnce}
+              hasServers={servers.length > 0}
+              hasBackendError={backendUnavailable}
+              onRunTest={handleRunTest}
+              onRetryFetch={handleLoadServers}
+            />
+          </div>
         </header>
 
         <StatusMessage
@@ -267,30 +337,42 @@ export default function App() {
           totalAttempts={totalAttempts}
           nearestResult={nearestResult}
           errorMessage={backendError}
-          backendError={backendError}
           skippedEntries={skippedEntries}
+          errorAttemptId={errorAttemptId}
+          errorWasRunAttempt={errorWasRunAttempt}
         />
 
-        <SummaryCards
-          servers={servers}
-          rankedResults={rankedResults}
-          completedAttempts={completedAttempts}
-          totalAttempts={totalAttempts}
-          phase={phase}
-        />
-
-        {(phase === 'testing' || (phase === 'completed' && totalAttempts > 0)) && (
-          <ProgressIndicator
-            completed={completedAttempts}
-            total={totalAttempts}
-            isActive={phase === 'testing'}
+        <section className="telemetry-hero" aria-label="Latency telemetry overview">
+          <LatencyGauge
+            phase={phase}
+            nearestResult={nearestResult}
+            completedAttempts={completedAttempts}
+            totalAttempts={totalAttempts}
           />
-        )}
+
+          <div className="telemetry-side">
+            <SummaryCards
+              servers={servers}
+              rankedResults={rankedResults}
+              completedAttempts={completedAttempts}
+              totalAttempts={totalAttempts}
+              phase={phase}
+            />
+
+            {(phase === 'testing' || (phase === 'completed' && totalAttempts > 0)) && (
+              <ProgressIndicator
+                completed={completedAttempts}
+                total={totalAttempts}
+                isActive={phase === 'testing'}
+              />
+            )}
+          </div>
+        </section>
 
         <CustomServerForm
           existingServers={servers}
           disabled={isBusy}
-          onAddServer={handleAddCustomServer}
+          onAddDomain={handleAddDomain}
         />
 
         <ResultsTable
@@ -299,7 +381,7 @@ export default function App() {
           liveResultsById={liveResultsById}
           attemptProgressByServer={attemptProgressByServer}
           phase={phase}
-          onRemoveCustomServer={handleRemoveCustomServer}
+          onRemoveProbedDomain={handleRemoveProbedDomain}
         />
       </main>
     </div>

@@ -1,66 +1,98 @@
 import { useState } from 'react';
-import {
-  PROBE_MODE,
-  buildCustomServer,
-  suggestProbeMode,
-} from '../utils/customServer.js';
+
+function normalizeDomainDisplayUrl(raw) {
+  const trimmed = raw.trim();
+  if (/^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(trimmed)) {
+    return trimmed.replace(/\/+$/, '');
+  }
+  return `https://${trimmed.replace(/\/+$/, '')}`;
+}
 
 export default function CustomServerForm({
   existingServers,
   disabled,
-  onAddServer,
+  onAddDomain,
 }) {
   const [urlInput, setUrlInput] = useState('');
   const [nameInput, setNameInput] = useState('');
-  const [probeMode, setProbeMode] = useState(PROBE_MODE.PUBLIC_REACHABILITY);
-  const [modeManuallySet, setModeManuallySet] = useState(false);
-  const [validationError, setValidationError] = useState('');
-
-  function handleUrlChange(nextUrl) {
-    setUrlInput(nextUrl);
-    if (validationError) setValidationError('');
-    if (!modeManuallySet) {
-      setProbeMode(suggestProbeMode(nextUrl));
-    }
-  }
+  const [errorMessage, setErrorMessage] = useState('');
 
   function handleSubmit(event) {
     event.preventDefault();
 
-    const { server, error } = buildCustomServer(
-      { url: urlInput, name: nameInput, probeMode },
-      existingServers
-    );
-
-    if (error) {
-      setValidationError(error);
+    const trimmedUrl = urlInput.trim();
+    if (!trimmedUrl) {
+      setErrorMessage('Please enter a public domain or URL.');
       return;
     }
 
-    setValidationError('');
+    if (/\s/.test(trimmedUrl)) {
+      setErrorMessage('Domain or URL must not contain spaces.');
+      return;
+    }
+
+    const displayUrl = normalizeDomainDisplayUrl(trimmedUrl);
+    let parsedHost = trimmedUrl;
+    try {
+      const parsed = new URL(displayUrl);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        setErrorMessage('Only http:// and https:// URLs are supported.');
+        return;
+      }
+      parsedHost = parsed.host || trimmedUrl;
+    } catch {
+      setErrorMessage('Enter a valid domain or URL (e.g. google.com).');
+      return;
+    }
+
+    const duplicate = existingServers.some(
+      (item) => item.url.toLowerCase() === displayUrl.toLowerCase()
+    );
+    if (duplicate) {
+      setErrorMessage('That domain is already in the list.');
+      return;
+    }
+
+    const cleanLabel = nameInput.trim();
+    setErrorMessage('');
     setUrlInput('');
     setNameInput('');
-    setProbeMode(PROBE_MODE.PUBLIC_REACHABILITY);
-    setModeManuallySet(false);
-    onAddServer(server);
+
+    onAddDomain({
+      id: `probe-${displayUrl.toLowerCase()}`,
+      name: cleanLabel || parsedHost,
+      region: 'Backend Probe',
+      url: displayUrl,
+      rawInput: trimmedUrl,
+      isBackendDomainProbe: true,
+    });
   }
 
   return (
-    <section className="custom-server-card" aria-label="Add custom server">
+    <section
+      className="custom-server-card"
+      aria-label="Add public domain to test via backend"
+    >
       <div className="card-heading-row">
-        <h2 className="card-heading">Add Server or Domain</h2>
-        <span className="card-subheading">Session-only test target</span>
+        <h2 className="card-heading">Add Public Domain to Test</h2>
+        <span className="card-subheading">
+          Queued locally, probed by Django (<code>POST /api/probe/</code>) when
+          you click Run test
+        </span>
       </div>
 
       <form className="custom-server-form" onSubmit={handleSubmit} noValidate>
         <div className="form-field form-field-url">
-          <label htmlFor="custom-server-url">Domain or server URL</label>
+          <label htmlFor="custom-server-url">Public domain or URL</label>
           <input
             id="custom-server-url"
             type="text"
             value={urlInput}
-            onChange={(e) => handleUrlChange(e.target.value)}
-            placeholder="e.g. www.google.com or localhost:4001"
+            onChange={(e) => {
+              setUrlInput(e.target.value);
+              if (errorMessage) setErrorMessage('');
+            }}
+            placeholder="e.g. google.com or https://cloudflare.com"
             disabled={disabled}
             autoComplete="off"
           />
@@ -79,49 +111,26 @@ export default function CustomServerForm({
           />
         </div>
 
-        <div className="form-field form-field-mode">
-          <label htmlFor="custom-server-mode">Probe mode</label>
-          <select
-            id="custom-server-mode"
-            value={probeMode}
-            onChange={(e) => {
-              setProbeMode(e.target.value);
-              setModeManuallySet(true);
-            }}
-            disabled={disabled}
-          >
-            <option value={PROBE_MODE.PUBLIC_REACHABILITY}>
-              Public domain (no-cors)
-            </option>
-            <option value={PROBE_MODE.PING_CORS}>
-              Backend /ping (CORS)
-            </option>
-          </select>
-        </div>
-
         <div className="form-action">
           <button
             type="submit"
             className="btn btn-secondary"
             disabled={disabled}
           >
-            + Add server
+            + Add domain
           </button>
         </div>
       </form>
 
-      {validationError && (
+      {errorMessage && (
         <p className="form-error" role="alert">
-          {validationError}
+          {errorMessage}
         </p>
       )}
 
       <p className="form-hint">
-        <strong>Public domain (no-cors)</strong> measures RTT to{' '}
-        <code>&#123;url&#125;/</code> (status codes hidden by CORS; strict{' '}
-        <code>Cross-Origin-Resource-Policy</code> sites may still fail).{' '}
-        <strong>Backend /ping (CORS)</strong> strictly checks{' '}
-        <code>&#123;url&#125;/ping</code> for HTTP 2xx.
+        Add one or more public domains, then click <strong>Run test</strong>{' '}
+        above. All probing and validation runs on the Django backend.
       </p>
     </section>
   );
