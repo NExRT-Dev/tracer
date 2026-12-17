@@ -82,5 +82,15 @@ export async function fetchServers({ signal, baseUrl = getApiBaseUrl() } = {}) {
     throw new Error('Server list API must return a JSON array.');
   }
 
-  return payload.map((entry, index) => validateServerEntry(entry, index));
+  const servers = [];
+
+  for (let index = 0; index < payload.length; index += 1) {
+    try {
+      servers.push(validateServerEntry(payload[index], index));
+    } catch (error) {
+      console.warn(`Skipping invalid server entry at index ${index}: ${error.message}`);
+    }
+  }
+
+  return servers;
 }
