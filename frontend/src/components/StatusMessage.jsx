@@ -6,6 +6,7 @@ export default function StatusMessage({
   nearestResult,
   errorMessage,
   backendError,
+  skippedEntries = [],
 }) {
   let variant = 'info';
   let title = 'Ready';
@@ -60,6 +61,13 @@ export default function StatusMessage({
           <p className="status-subnote">
             Backend server list unavailable ({backendError}) — running with
             custom servers only.
+          </p>
+        )}
+        {skippedEntries.length > 0 && phase !== 'error' && (
+          <p className="status-subnote">
+            Skipped {skippedEntries.length} invalid{' '}
+            {skippedEntries.length === 1 ? 'entry' : 'entries'} from{' '}
+            <code>GET /api/servers</code> ({skippedEntries[0].reason}).
           </p>
         )}
       </div>

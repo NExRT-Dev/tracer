@@ -47,9 +47,14 @@ export function validateServerEntry(entry, index) {
 
 /**
  * Fetches and validates the configured server list from GET /api/servers.
+ * Skips malformed/invalid-URL entries with a warning instead of failing valid servers.
  * Never substitutes hardcoded fallback servers on failure.
  */
-export async function fetchServers({ signal, baseUrl = getApiBaseUrl() } = {}) {
+export async function fetchServers({
+  signal,
+  baseUrl = getApiBaseUrl(),
+  onSkippedEntries,
+} = {}) {
   const endpoint = `${baseUrl}/api/servers`;
 
   let response;
@@ -82,5 +87,25 @@ export async function fetchServers({ signal, baseUrl = getApiBaseUrl() } = {}) {
     throw new Error('Server list API must return a JSON array.');
   }
 
-  return payload.map((entry, index) => validateServerEntry(entry, index));
+  const validServers = [];
+  const skippedEntries = [];
+
+  payload.forEach((entry, index) => {
+    try {
+      validServers.push(validateServerEntry(entry, index));
+    } catch (error) {
+      console.warn(error.message);
+      skippedEntries.push({
+        index,
+        id: entry && typeof entry === 'object' ? entry.id : undefined,
+        reason: error.message,
+      });
+    }
+  });
+
+  if (skippedEntries.length > 0 && typeof onSkippedEntries === 'function') {
+    onSkippedEntries(skippedEntries);
+  }
+
+  return validServers;
 }

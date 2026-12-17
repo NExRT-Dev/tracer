@@ -750,6 +750,39 @@ body {
   cursor: not-allowed;
 }
 
+@media (max-width: 820px) {
+  .results-table th.col-server,
+  .results-table td.col-server {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    min-width: 9.5rem;
+    max-width: 12.5rem;
+    background-color: var(--surface);
+    box-shadow: 2px 0 6px -3px rgba(15, 23, 42, 0.16);
+  }
+
+  .results-table thead th.col-server {
+    z-index: 3;
+    background-color: #f8fafc;
+  }
+
+  .results-table tbody tr:hover td.col-server {
+    background-color: #f8fafc;
+  }
+
+  .results-table tbody tr.row-nearest td.col-server {
+    background-color: #f0fdf6;
+    box-shadow:
+      inset 4px 0 0 var(--emerald),
+      2px 0 6px -3px rgba(15, 23, 42, 0.16);
+  }
+
+  .results-table tbody tr.row-nearest:hover td.col-server {
+    background-color: #e6faef;
+  }
+}
+
 @media (max-width: 720px) {
   .summary-grid {
     grid-template-columns: 1fr;
