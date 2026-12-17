@@ -68,10 +68,11 @@
 ### TC-008: Invalid Server Configuration
 - Test Steps: (a) Add an entry with missing fields to servers.json. (b) Add an entry with an invalid URL ("not-a-url"). Run the test each time.
 - Expected Result: Malformed entries are skipped with a warning; the application does not crash.
-- Actual Result: (a) Entry was skipped with a warning and the 3 valid servers loaded. (b) Entry was not skipped; the whole server list failed to load.
-- Evidence: screenshots/TC-008-1.png (a), screenshots/BUG-001.png (b)
-- Related Bug: BUG-001
-- Status: Fail
+- Actual Result (first run, 16 December): (a) Entry was skipped with a warning and the 3 valid servers loaded. (b) Entry was not skipped; the whole server list failed to load.
+- Retest Result (17 December, after the fix): (b) Entry was skipped with a Console warning and the 3 valid servers loaded.
+- Evidence: screenshots/TC-008-1.png (a), screenshots/BUG-001.png (b), screenshots/BUG-001-retest-1.png, screenshots/BUG-001-retest-2.png
+- Related Bug: BUG-001 (Closed)
+- Status: Pass (failed on first run)
 
 ### TC-023: Simulated Delay
 - Test Steps: Send a GET request to /ping?delay=500.
@@ -187,12 +188,12 @@
 
 ## 5. Usability and Compatibility Testing
 
-### TC-021: Mobile Responsiveness
-- Test Steps: Open the application at a mobile viewport size (iPhone SE, 375 x 667, in Chrome DevTools).
+### TC-021: Mobile and Device Responsiveness
+- Test Steps: Open the application in Chrome DevTools at phone and tablet sizes: iPhone SE (375 px), iPhone 16 Pro Max (440 px), Samsung Galaxy A55 (360 px) and iPad Pro 13 (1032 px). Also open it in a normal laptop window.
 - Expected Result: Content remains readable and usable.
-- Actual Result: Text is readable, nothing overlaps and the button is usable. The results table scrolls sideways to show all columns. Minor issue: server names are hidden while scrolling sideways.
-- Evidence: screenshots/TC-021-1.png to TC-021-4.png
-- Related Bug: BUG-002 (Low)
+- Actual Result: Content is readable and usable on all sizes. On phones the results table scrolls sideways; on the iPad the whole table fits. Server names were hidden while scrolling on the first run; after the fix they stay visible.
+- Evidence: screenshots/TC-021-1.png to TC-021-4.png, screenshots/TC-021-ipad.png, screenshots/BUG-002-retest.png, screenshots/BUG-002-retest-iphone16.png, screenshots/BUG-002-retest-samsung.png
+- Related Bug: BUG-002 (Closed)
 - Status: Pass
 
 ### TC-022: Browser Compatibility
