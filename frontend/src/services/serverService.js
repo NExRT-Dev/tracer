@@ -87,25 +87,15 @@ export async function fetchServers({
     throw new Error('Server list API must return a JSON array.');
   }
 
-  const validServers = [];
-  const skippedEntries = [];
+  const servers = [];
 
-  payload.forEach((entry, index) => {
+  for (let index = 0; index < payload.length; index += 1) {
     try {
-      validServers.push(validateServerEntry(entry, index));
+      servers.push(validateServerEntry(payload[index], index));
     } catch (error) {
-      console.warn(error.message);
-      skippedEntries.push({
-        index,
-        id: entry && typeof entry === 'object' ? entry.id : undefined,
-        reason: error.message,
-      });
+      console.warn(`Skipping invalid server entry at index ${index}: ${error.message}`);
     }
-  });
-
-  if (skippedEntries.length > 0 && typeof onSkippedEntries === 'function') {
-    onSkippedEntries(skippedEntries);
   }
 
-  return validServers;
+  return servers;
 }
