@@ -351,6 +351,16 @@ body {
   vertical-align: middle;
 }
 
+/* Keep the Server column visible when scrolling horizontally on narrow screens */
+.results-table th:first-child,
+.results-table td:first-child {
+  position: sticky;
+  left: 0;
+  background-color: var(--surface);
+  z-index: 2;
+  border-right: 2px solid var(--border);
+}
+
 .results-table thead th {
   background-color: #f1f5fa;
   font-size: 0.82rem;
