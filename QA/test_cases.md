@@ -7,7 +7,8 @@
 - **Test Steps:**
 - **Expected Result:**
 - **Actual Result:**
-- **Status:** Not Executed
+- **Status:** Executed and retested
+
 
 ---
 
