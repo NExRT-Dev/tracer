@@ -7,7 +7,8 @@
 - **Test Steps:**
 - **Expected Result:**
 - **Actual Result:**
-- **Status:** Not Executed
+- **Status:** Executed and retested
+
 
 ---
 
@@ -68,10 +69,11 @@
 ### TC-008: Invalid Server Configuration
 - Test Steps: (a) Add an entry with missing fields to servers.json. (b) Add an entry with an invalid URL ("not-a-url"). Run the test each time.
 - Expected Result: Malformed entries are skipped with a warning; the application does not crash.
-- Actual Result: (a) Entry was skipped with a warning and the 3 valid servers loaded. (b) Entry was not skipped; the whole server list failed to load.
-- Evidence: screenshots/TC-008-1.png (a), screenshots/BUG-001.png (b)
-- Related Bug: BUG-001
-- Status: Fail
+- Actual Result (first run, 16 December): (a) Entry was skipped with a warning and the 3 valid servers loaded. (b) Entry was not skipped; the whole server list failed to load.
+- Retest Result (17 December, after the fix): (b) Entry was skipped with a Console warning and the 3 valid servers loaded.
+- Evidence: screenshots/TC-008-1.png (a), screenshots/BUG-001.png (b), screenshots/BUG-001-retest-1.png, screenshots/BUG-001-retest-2.png
+- Related Bug: BUG-001 (Closed)
+- Status: Pass (failed on first run)
 
 ### TC-023: Simulated Delay
 - Test Steps: Send a GET request to /ping?delay=500.
@@ -187,12 +189,12 @@
 
 ## 5. Usability and Compatibility Testing
 
-### TC-021: Mobile Responsiveness
-- Test Steps: Open the application at a mobile viewport size (iPhone SE, 375 x 667, in Chrome DevTools).
+### TC-021: Mobile and Device Responsiveness
+- Test Steps: Open the application in Chrome DevTools at phone and tablet sizes: iPhone SE (375 px), iPhone 16 Pro Max (440 px), Samsung Galaxy A55 (360 px) and iPad Pro 13 (1032 px). Also open it in a normal laptop window.
 - Expected Result: Content remains readable and usable.
-- Actual Result: Text is readable, nothing overlaps and the button is usable. The results table scrolls sideways to show all columns. Minor issue: server names are hidden while scrolling sideways.
-- Evidence: screenshots/TC-021-1.png to TC-021-4.png
-- Related Bug: BUG-002 (Low)
+- Actual Result: Content is readable and usable on all sizes. On phones the results table scrolls sideways; on the iPad the whole table fits. Server names were hidden while scrolling on the first run; after the fix they stay visible.
+- Evidence: screenshots/TC-021-1.png to TC-021-4.png, screenshots/TC-021-ipad.png, screenshots/BUG-002-retest.png, screenshots/BUG-002-retest-iphone16.png, screenshots/BUG-002-retest-samsung.png
+- Related Bug: BUG-002 (Closed)
 - Status: Pass
 
 ### TC-022: Browser Compatibility
@@ -227,5 +229,64 @@
 - Evidence: screenshots/TC-028-1.png, screenshots/TC-028-2.png
 - Status: Pass
 
+---
+
+## 7. Server-Side Probe API Testing (Round 2)
+
+Tested with Postman on pull request #10, commit 11884b3. Endpoint: POST /api/probe/
+
+### TC-029: Probe a Public Website
+- Test Steps: Send {"url": "https://google.com"}, then {"url": "https://github.com/"}.
+- Expected Result: Returns HTTP 200 with 5 attempts and a response time for each.
+- Actual Result: HTTP 200 for both. 5 successful and 0 failed attempts. Google returned status 301 (redirect) and GitHub returned 200.
+- Evidence: screenshots/TC-029-01.png, screenshots/TC-029-2.png
+- Status: Pass
+
+### TC-030: Missing URL
+- Test Steps: Send a request without a "url" value.
+- Expected Result: Returns HTTP 400 with an error message.
+- Actual Result: HTTP 400. Message: "This field is required."
+- Evidence: screenshots/TC-030.png
+- Status: Pass
+
+### TC-031: Invalid URL
+- Test Steps: Send {"url": "not-a-url"}.
+- Expected Result: Returns HTTP 400 with an error message.
+- Actual Result: HTTP 400. Message: "Unable to resolve this domain."
+- Evidence: screenshots/TC-031.png
+- Status: Pass
+
+### TC-032: Private Address Blocked
+- Test Steps: Send {"url": "http://127.0.0.1"}.
+- Expected Result: The request is rejected, so the tool cannot reach internal addresses.
+- Actual Result: HTTP 400. Message: "Private or reserved IP addresses are not allowed."
+- Evidence: screenshots/TC-032.png
+- Status: Pass
+
+### TC-033: Page Not Found
+- Test Steps: Send {"url": "https://www.google.com/this-page-does-not-exist"}.
+- Expected Result: Returns HTTP 200 and counts all 5 attempts as failed.
+- Actual Result: HTTP 200. 0 successful and 5 failed attempts, with status_code 404.
+- Evidence: screenshots/TC-033.png
+- Status: Pass
+
+### TC-035: Expired Security Certificate
+- Test Steps: Send {"url": "https://expired.badssl.com"}.
+- Expected Result: All attempts fail with a clear certificate error.
+- Actual Result: HTTP 200. 5 failed attempts. Error: "SSL certificate verification failed."
+- Evidence: screenshots/TC-035.png
+- Status: Pass
+
+### TC-036: Existing Endpoints Still Work
+- Test Steps: Send GET /api/servers and GET /ping after the new endpoint was added.
+- Expected Result: Both return HTTP 200 with the same data as before.
+- Actual Result: Both returned HTTP 200. /api/servers returned 3 servers and /ping returned {"ok": true}.
+- Evidence: screenshots/TC-036-1.png, screenshots/TC-036-2.png
+- Status: Pass
+
+---
+
 ## Execution Note
-All 28 test cases were executed on 16-17 December 2026. Safari was not available for testing.
+- Round 1: TC-001 to TC-028 were executed on 16-17 December 2026. Safari was not available for testing.
+- Round 2: TC-029 to TC-033, TC-035 and TC-036 were executed on 17 December 2026. The number TC-034 is not used.
+

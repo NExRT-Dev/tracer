@@ -46,7 +46,13 @@ screenshots/BUG-001.png
 TC-008
 
 ### Status:
-Open
+Closed (fixed and retested on 17 December 2026)
+
+### Retest Result:
+Pass, tested on main, commit edd5527. The invalid entry was skipped with a warning in the browser Console, and the 3 valid servers loaded with 15/15 attempts. Note: the backend still returns the invalid entry; the frontend skips it.
+
+### Retest Evidence:
+screenshots/BUG-001-retest-1.png, screenshots/BUG-001-retest-2.png
 
 ### Assigned To:
 Dhanraj Magar
@@ -98,7 +104,13 @@ screenshots/TC-021-2.png, screenshots/TC-021-3.png, screenshots/TC-021-4.png
 TC-021
 
 ### Status:
-Open
+Closed (fixed and retested on 17 December 2026)
+
+### Retest Result:
+Pass, tested on main, commit edd5527. Server names stay visible while the table scrolls sideways on iPhone SE, iPhone 16 Pro Max and Samsung Galaxy A55 (Chrome DevTools phone view).
+
+### Retest Evidence:
+screenshots/BUG-002-retest.png, screenshots/BUG-002-retest-iphone16.png, screenshots/BUG-002-retest-samsung.png
 
 ### Assigned To:
 Arya Khanal
