@@ -229,5 +229,64 @@
 - Evidence: screenshots/TC-028-1.png, screenshots/TC-028-2.png
 - Status: Pass
 
+---
+
+## 7. Server-Side Probe API Testing (Round 2)
+
+Tested with Postman on pull request #10, commit 11884b3. Endpoint: POST /api/probe/
+
+### TC-029: Probe a Public Website
+- Test Steps: Send {"url": "https://google.com"}, then {"url": "https://github.com/"}.
+- Expected Result: Returns HTTP 200 with 5 attempts and a response time for each.
+- Actual Result: HTTP 200 for both. 5 successful and 0 failed attempts. Google returned status 301 (redirect) and GitHub returned 200.
+- Evidence: screenshots/TC-029-01.png, screenshots/TC-029-2.png
+- Status: Pass
+
+### TC-030: Missing URL
+- Test Steps: Send a request without a "url" value.
+- Expected Result: Returns HTTP 400 with an error message.
+- Actual Result: HTTP 400. Message: "This field is required."
+- Evidence: screenshots/TC-030.png
+- Status: Pass
+
+### TC-031: Invalid URL
+- Test Steps: Send {"url": "not-a-url"}.
+- Expected Result: Returns HTTP 400 with an error message.
+- Actual Result: HTTP 400. Message: "Unable to resolve this domain."
+- Evidence: screenshots/TC-031.png
+- Status: Pass
+
+### TC-032: Private Address Blocked
+- Test Steps: Send {"url": "http://127.0.0.1"}.
+- Expected Result: The request is rejected, so the tool cannot reach internal addresses.
+- Actual Result: HTTP 400. Message: "Private or reserved IP addresses are not allowed."
+- Evidence: screenshots/TC-032.png
+- Status: Pass
+
+### TC-033: Page Not Found
+- Test Steps: Send {"url": "https://www.google.com/this-page-does-not-exist"}.
+- Expected Result: Returns HTTP 200 and counts all 5 attempts as failed.
+- Actual Result: HTTP 200. 0 successful and 5 failed attempts, with status_code 404.
+- Evidence: screenshots/TC-033.png
+- Status: Pass
+
+### TC-035: Expired Security Certificate
+- Test Steps: Send {"url": "https://expired.badssl.com"}.
+- Expected Result: All attempts fail with a clear certificate error.
+- Actual Result: HTTP 200. 5 failed attempts. Error: "SSL certificate verification failed."
+- Evidence: screenshots/TC-035.png
+- Status: Pass
+
+### TC-036: Existing Endpoints Still Work
+- Test Steps: Send GET /api/servers and GET /ping after the new endpoint was added.
+- Expected Result: Both return HTTP 200 with the same data as before.
+- Actual Result: Both returned HTTP 200. /api/servers returned 3 servers and /ping returned {"ok": true}.
+- Evidence: screenshots/TC-036-1.png, screenshots/TC-036-2.png
+- Status: Pass
+
+---
+
 ## Execution Note
-All 28 test cases were executed on 16-17 December 2026. Safari was not available for testing.
+- Round 1: TC-001 to TC-028 were executed on 16-17 December 2026. Safari was not available for testing.
+- Round 2: TC-029 to TC-033, TC-035 and TC-036 were executed on 17 December 2026. The number TC-034 is not used.
+
