@@ -286,7 +286,97 @@ Tested with Postman on pull request #10, commit 11884b3. Endpoint: POST /api/pro
 
 ---
 
+## 8. Frontend Update Testing (Round 3)
+
+Tested in the browser on pull request #14, commit c4442d7.
+
+### TC-037: Page Loads Without Starting the Test
+- Test Steps: Open the application and do not click anything.
+- Expected Result: The servers are listed and the test does not start by itself.
+- Actual Result: "Ready with 3 servers" was shown. The gauge showed READY and all values were N/A.
+- Evidence: screenshots/TC-037-1.png, screenshots/TC-037-2.png
+- Status: Pass
+
+### TC-038: Test a Public Domain
+- Test Steps: Add google.com and click "Run test".
+- Expected Result: google.com is tested through the backend and shows real results.
+- Actual Result: 4/4 servers reachable and 20/20 attempts completed. google.com had a median of 381.0 ms and was ranked last.
+- Evidence: screenshots/TC-038-1.png, screenshots/TC-038-2.png, screenshots/TC-038-3.png
+- Status: Pass
+
+### TC-039: Remove a Domain
+- Test Steps: Click "Remove" next to google.com and run the test again.
+- Expected Result: Only google.com is removed.
+- Actual Result: google.com was removed. The 3 configured servers stayed and were tested.
+- Evidence: screenshots/TC-039-1.png, screenshots/TC-039-2.png
+- Status: Pass
+
+### TC-040: Domain That Does Not Exist
+- Test Steps: Add this-site-does-not-exist-12345.com and run the test.
+- Expected Result: The app does not crash and the domain is ranked last.
+- Actual Result: The domain showed Unreachable with 100% loss and was ranked last. The other servers worked. The reason, "Unable to resolve this domain.", is only shown on hover.
+- Evidence: screenshots/TC-040-1.png, screenshots/TC-040-2.png
+- Status: Pass
+
+### TC-041: Input Validation
+- Test Steps: Try to add an empty value, "my site.com", "ftp://google.com", and google.com twice.
+- Expected Result: Each one is rejected with a clear message.
+- Actual Result: All 4 were rejected with the correct message. google.com was listed only once.
+- Evidence: screenshots/TC-041-1.png to screenshots/TC-041-4.png
+- Status: Pass
+
+### TC-042: Backend Is Off
+- Test Steps: Stop the backend and click "Run test".
+- Expected Result: A clear error is shown and the app does not crash.
+- Actual Result: "Backend is not connected — cannot run test" was shown. The gauge showed OFF and no old results were displayed.
+- Evidence: screenshots/TC-042-1.png, screenshots/TC-042-2.png
+- Status: Pass
+
+### TC-043: Recovery After the Backend Restarts
+- Test Steps: Start the backend again and click "Retry backend".
+- Expected Result: The servers load again and added domains are kept.
+- Actual Result: "Ready with 4 servers" was shown, including google.com. The test did not start by itself.
+- Evidence: screenshots/TC-043.png
+- Status: Pass
+
+### TC-044: Light and Dark Mode
+- Test Steps: Switch to light mode, check the page, then refresh.
+- Expected Result: Everything is readable and the choice is remembered.
+- Actual Result: All text was readable and the page stayed in light mode after the refresh.
+- Evidence: screenshots/TC-044-1.png to screenshots/TC-044-4.png
+- Status: Pass
+
+### TC-045: Phone and Tablet Layout
+- Test Steps: Open the app as iPhone SE and iPad Pro 13 in Chrome DevTools. Slide the table sideways on the phone.
+- Expected Result: Nothing is cut off and server names stay visible.
+- Actual Result: The layout fits both screens. Server names stayed visible, so BUG-002 is still fixed.
+- Evidence: screenshots/TC-045-1.png to screenshots/TC-045-4.png, screenshots/TC-045-ipad.png
+- Status: Pass
+
+### TC-046: Unit Tests
+- Test Steps: Run "npm.cmd test" in the frontend folder.
+- Expected Result: All unit tests pass.
+- Actual Result: 25 out of 25 tests passed in 4 files.
+- Evidence: screenshots/TC-046.png
+- Status: Pass
+
+### TC-047: Add Your Own Server From the Page
+- Test Steps: Add localhost:8000 while the backend is running on it, then run the test.
+- Expected Result: The server is tested, or the form explains that it is not allowed.
+- Actual Result: The form accepted it, but it showed Unreachable with 100% loss. Reason on hover: "Only ports 80 and 443 are allowed."
+- Evidence: screenshots/TC-047.png
+- Status: Needs clarification (asked in the review of pull request #14)
+
+### TC-048: Results Match the Summary Cards
+- Test Steps: Run the test and compare the gauge and cards with the results table.
+- Expected Result: All values match the table.
+- Actual Result: The gauge, Best Server and Reachable were correct. Best Jitter showed 7.7 ms, but the lowest jitter in the table was 3.3 ms.
+- Evidence: screenshots/BUG-003-1.png, screenshots/BUG-003-2.png
+- Status: Fail (BUG-003)
+
+---
+
 ## Execution Note
 - Round 1: TC-001 to TC-028 were executed on 16-17 December 2026. Safari was not available for testing.
 - Round 2: TC-029 to TC-033, TC-035 and TC-036 were executed on 17 December 2026. The number TC-034 is not used.
-
+- Round 3: TC-037 to TC-048 were executed on 18 December 2026.

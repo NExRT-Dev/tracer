@@ -115,6 +115,65 @@ screenshots/BUG-002-retest.png, screenshots/BUG-002-retest-iphone16.png, screens
 ### Assigned To:
 Arya Khanal
 
+---
+
+### Bug ID:
+BUG-003
+
+### Bug Title:
+"Best Jitter" card does not show the lowest jitter
+
+### Module:
+Frontend
+
+### Severity:
+Low
+
+### Priority:
+Low
+
+### Environment:
+- Operating System: Windows
+- Browser: Google Chrome
+- Application Version: pull request #14, commit c4442d7
+
+### Preconditions:
+Backend is running on port 8000 and frontend on port 5173.
+
+### Steps to Reproduce:
+1. Open the app and click "Run test".
+2. Compare the "Best Jitter" card with the Jitter column in the results table.
+3. If they match, run the test again. The bug only shows when the nearest server does not have the lowest jitter.
+
+### Expected Result:
+The card shows the lowest jitter in the table.
+
+### Actual Result:
+The card shows the jitter of the nearest server. Example 1: the card showed 7.7 ms, but Nepal had 3.3 ms. Example 2: the card showed 7.0 ms, but United States had 6.1 ms.
+
+### Possible Cause:
+SummaryCards.jsx uses the jitter of the nearest server (nearest.stats.jitter) instead of finding the lowest jitter.
+
+### Suggestion:
+Rename the card to "Nearest Server Jitter", or show the lowest jitter.
+
+### Evidence:
+screenshots/BUG-003-1.png, screenshots/BUG-003-2.png, screenshots/TC-045-ipad.png
+
+### Related Test Case:
+TC-048
+
+### Status:
+Open (reported in the review of pull request #14)
+
+### Retest Result:
+Not retested yet
+
+### Assigned To:
+Arya Khanal
+
+---
+
 ## Severity Guidelines
 
 | Severity | Description |
