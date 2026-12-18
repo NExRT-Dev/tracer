@@ -381,6 +381,7 @@ export default function App() {
           liveResultsById={liveResultsById}
           attemptProgressByServer={attemptProgressByServer}
           phase={phase}
+          backendUnavailable={backendUnavailable}
           onRemoveProbedDomain={handleRemoveProbedDomain}
         />
       </main>

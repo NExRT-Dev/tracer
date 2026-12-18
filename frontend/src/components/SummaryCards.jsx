@@ -17,6 +17,22 @@ export default function SummaryCards({
     ? rankedResults.filter((item) => item.stats.usableCount > 0).length
     : null;
 
+  const lowestJitterItem = isCompleted
+    ? rankedResults
+        .filter(
+          (item) =>
+            item.stats.usableCount > 0 &&
+            typeof item.stats.jitter === 'number' &&
+            Number.isFinite(item.stats.jitter)
+        )
+        .reduce((best, item) => {
+          if (!best || item.stats.jitter < best.stats.jitter) {
+            return item;
+          }
+          return best;
+        }, null)
+    : null;
+
   const nearestValue = isCompleted
     ? nearest
       ? nearest.server.name
@@ -32,16 +48,16 @@ export default function SummaryCards({
     : 'Lowest median wins';
 
   const jitterValue = isCompleted
-    ? nearest && typeof nearest.stats.jitter === 'number'
-      ? `${nearest.stats.jitter.toFixed(1)} ms`
+    ? lowestJitterItem
+      ? `${lowestJitterItem.stats.jitter.toFixed(1)} ms`
       : 'N/A'
     : '—';
 
   const jitterSub = isCompleted
-    ? nearest
-      ? `${nearest.stats.lossPercent ?? 0}% packet loss`
+    ? lowestJitterItem
+      ? `${lowestJitterItem.server.name} (${lowestJitterItem.stats.lossPercent ?? 0}% loss)`
       : 'No route available'
-    : 'Nearest server stability';
+    : 'Lowest jitter across servers';
 
   const reachableValue = isCompleted
     ? `${reachableCount} / ${rankedResults.length}`

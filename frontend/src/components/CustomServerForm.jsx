@@ -1,12 +1,5 @@
 import { useState } from 'react';
-
-function normalizeDomainDisplayUrl(raw) {
-  const trimmed = raw.trim();
-  if (/^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(trimmed)) {
-    return trimmed.replace(/\/+$/, '');
-  }
-  return `https://${trimmed.replace(/\/+$/, '')}`;
-}
+import { buildBackendDomainEntry } from '../utils/domainValidation.js';
 
 export default function CustomServerForm({
   existingServers,
@@ -20,52 +13,20 @@ export default function CustomServerForm({
   function handleSubmit(event) {
     event.preventDefault();
 
-    const trimmedUrl = urlInput.trim();
-    if (!trimmedUrl) {
-      setErrorMessage('Please enter a public domain or URL.');
-      return;
-    }
-
-    if (/\s/.test(trimmedUrl)) {
-      setErrorMessage('Domain or URL must not contain spaces.');
-      return;
-    }
-
-    const displayUrl = normalizeDomainDisplayUrl(trimmedUrl);
-    let parsedHost = trimmedUrl;
-    try {
-      const parsed = new URL(displayUrl);
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-        setErrorMessage('Only http:// and https:// URLs are supported.');
-        return;
-      }
-      parsedHost = parsed.host || trimmedUrl;
-    } catch {
-      setErrorMessage('Enter a valid domain or URL (e.g. google.com).');
-      return;
-    }
-
-    const duplicate = existingServers.some(
-      (item) => item.url.toLowerCase() === displayUrl.toLowerCase()
+    const { server, error } = buildBackendDomainEntry(
+      { url: urlInput, label: nameInput },
+      existingServers
     );
-    if (duplicate) {
-      setErrorMessage('That domain is already in the list.');
+
+    if (error) {
+      setErrorMessage(error);
       return;
     }
 
-    const cleanLabel = nameInput.trim();
     setErrorMessage('');
     setUrlInput('');
     setNameInput('');
-
-    onAddDomain({
-      id: `probe-${displayUrl.toLowerCase()}`,
-      name: cleanLabel || parsedHost,
-      region: 'Backend Probe',
-      url: displayUrl,
-      rawInput: trimmedUrl,
-      isBackendDomainProbe: true,
-    });
+    onAddDomain(server);
   }
 
   return (
@@ -129,8 +90,9 @@ export default function CustomServerForm({
       )}
 
       <p className="form-hint">
-        Add one or more public domains, then click <strong>Run test</strong>{' '}
-        above. All probing and validation runs on the Django backend.
+        Public domains on ports 80/443 only (localhost and private IPs are
+        blocked by the backend probe API). Add domains, then click{' '}
+        <strong>Run test</strong> above.
       </p>
     </section>
   );

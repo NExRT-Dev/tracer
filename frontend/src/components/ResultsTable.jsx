@@ -30,6 +30,17 @@ function getStatusBadgeClass(status) {
   }
 }
 
+function getFailureSummary(attempts = []) {
+  const failed = attempts.filter((attempt) => !attempt.ok && attempt.error);
+  if (failed.length === 0) {
+    return null;
+  }
+  const lastError = failed[failed.length - 1].error;
+  return failed.length === attempts.length
+    ? `Failed: ${lastError}`
+    : `${failed.length}/${attempts.length} failed (${lastError})`;
+}
+
 function AttemptDots({ attempts = [] }) {
   if (!attempts || attempts.length === 0) {
     return null;
@@ -69,6 +80,7 @@ export default function ResultsTable({
   liveResultsById = {},
   attemptProgressByServer,
   phase,
+  backendUnavailable = false,
   onRemoveProbedDomain,
 }) {
   const showRanked = phase === 'completed' && rankedResults.length > 0;
@@ -99,7 +111,7 @@ export default function ResultsTable({
             <span className="attempt-dot dot-ok">2</span> Usable sample
           </span>
           <span className="legend-item">
-            <span className="attempt-dot dot-fail">×</span> Failed
+            <span className="attempt-dot dot-fail">2</span> Failed
           </span>
         </div>
       </div>
@@ -128,6 +140,7 @@ export default function ResultsTable({
                   const barPercent = hasMedian
                     ? Math.max(8, Math.min(100, Math.round((item.stats.median / maxMedian) * 100)))
                     : 0;
+                  const failureSummary = getFailureSummary(item.attempts);
 
                   return (
                     <tr
@@ -152,6 +165,9 @@ export default function ResultsTable({
                         </div>
                         <div className="server-url">{item.server.url}</div>
                         <AttemptDots attempts={item.attempts} />
+                        {failureSummary && (
+                          <div className="failure-reason">{failureSummary}</div>
+                        )}
                       </td>
                       <td>
                         <span className="region-pill">{item.server.region}</span>
@@ -197,9 +213,13 @@ export default function ResultsTable({
               : servers.map((server, idx) => {
                   const live = liveResultsById[server.id];
                   const doneCount = attemptProgressByServer[server.id] ?? 0;
+                  const failureSummary = live ? getFailureSummary(live.attempts) : null;
 
-                  let statusText = 'Ready';
-                  let badgeClass = 'badge badge-pending';
+                  let statusText = backendUnavailable ? 'Backend offline' : 'Ready';
+                  let badgeClass = backendUnavailable
+                    ? 'badge badge-warning'
+                    : 'badge badge-pending';
+
                   if (live) {
                     if (live.stats.usableCount > 0) {
                       statusText = 'Measured';
@@ -213,6 +233,7 @@ export default function ResultsTable({
                     }
                   } else if (phase === 'testing') {
                     statusText = `Probing (${doneCount}/5)`;
+                    badgeClass = 'badge badge-pending';
                   }
 
                   return (
@@ -229,6 +250,9 @@ export default function ResultsTable({
                         </div>
                         <div className="server-url">{server.url}</div>
                         {live && <AttemptDots attempts={live.attempts} />}
+                        {failureSummary && (
+                          <div className="failure-reason">{failureSummary}</div>
+                        )}
                       </td>
                       <td>
                         <span className="region-pill">{server.region}</span>
