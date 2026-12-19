@@ -1,19 +1,38 @@
 export const ATTEMPTS_PER_SERVER = 5;
 export const REQUEST_TIMEOUT_MS = 3000;
 
-function buildProbeUrl(baseUrl, attemptIndex, isReachabilityMode) {
+const RAW_API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
+
+function getApiBaseUrl() {
+  return String(RAW_API_BASE_URL).trim().replace(/\/+$/, '');
+}
+
+function buildPingUrl(baseUrl, attemptIndex) {
   const normalizedBase = String(baseUrl).trim().replace(/\/+$/, '');
   const uniqueToken = `${Date.now()}-${attemptIndex}-${Math.random().toString(36).slice(2, 7)}`;
-  if (isReachabilityMode) {
-    return `${normalizedBase}/?t=${uniqueToken}`;
-  }
   return `${normalizedBase}/ping?t=${uniqueToken}`;
 }
 
+function extractBackendErrorMessage(payload, status) {
+  if (payload && typeof payload === 'object') {
+    if (Array.isArray(payload.url) && payload.url.length > 0) {
+      return String(payload.url[0]);
+    }
+    if (Array.isArray(payload.non_field_errors) && payload.non_field_errors.length > 0) {
+      return String(payload.non_field_errors[0]);
+    }
+    if (typeof payload.detail === 'string' && payload.detail.trim()) {
+      return payload.detail;
+    }
+    if (typeof payload.error === 'string' && payload.error.trim()) {
+      return payload.error;
+    }
+  }
+  return `Backend probe failed (HTTP ${status}).`;
+}
+
 /**
- * Performs a single timed HTTP probe with no-store caching and an independent timeout.
- * - Default ('ping-cors'): strict GET {url}/ping requiring 2xx response.ok.
- * - 'reachability': browser no-cors GET {url}/?t=... for public domains without CORS /ping.
+ * Performs a single timed HTTP GET {url}/ping probe with no-store caching and an independent timeout.
  * Never throws; returns a structured attempt object.
  */
 export async function probeServerOnce(
@@ -45,34 +64,14 @@ export async function probeServerOnce(
     controller.abort();
   }, timeoutMs);
 
-  const isReachabilityMode = server.probeMode === 'reachability';
-  const probeUrl = buildProbeUrl(server.url, attemptIndex, isReachabilityMode);
-  const fetchOptions = isReachabilityMode
-    ? { mode: 'no-cors', cache: 'no-store', signal: controller.signal }
-    : { cache: 'no-store', signal: controller.signal };
-
+  const probeUrl = buildPingUrl(server.url, attemptIndex);
   const startedAt = performance.now();
 
   try {
-    const response = await fetch(probeUrl, fetchOptions);
-
-    if (isReachabilityMode) {
-      const elapsedMs = performance.now() - startedAt;
-      if (response.type === 'opaque' || response.ok) {
-        return {
-          attemptIndex,
-          ok: true,
-          elapsedMs,
-          error: null,
-        };
-      }
-      return {
-        attemptIndex,
-        ok: false,
-        elapsedMs: null,
-        error: `HTTP ${response.status}`,
-      };
-    }
+    const response = await fetch(probeUrl, {
+      cache: 'no-store',
+      signal: controller.signal,
+    });
 
     await response.text();
     const elapsedMs = performance.now() - startedAt;
@@ -115,7 +114,7 @@ export async function probeServerOnce(
       attemptIndex,
       ok: false,
       elapsedMs: null,
-      error: isReachabilityMode ? 'Network or CORP blocked' : 'Network or CORS error',
+      error: 'Network or CORS error',
     };
   } finally {
     clearTimeout(timeoutId);
@@ -126,8 +125,96 @@ export async function probeServerOnce(
 }
 
 /**
- * Runs 5 sequential ping attempts for a single server.
- * Failed attempts do not stop remaining attempts unless the run is cancelled.
+ * Probes a public domain via the Django backend endpoint POST /api/probe/.
+ * Throws on network failure or backend validation (HTTP 4xx/5xx) errors.
+ */
+export async function probeDomainViaBackend(
+  rawUrl,
+  { label = '', signal, baseUrl = getApiBaseUrl() } = {}
+) {
+  const endpoint = `${baseUrl}/api/probe/`;
+
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ url: String(rawUrl ?? '').trim() }),
+      cache: 'no-store',
+      signal,
+    });
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw error;
+    }
+    throw new Error(
+      `Unable to reach backend probe API (${endpoint || '/api/probe/'}). Make sure the backend server is running.`
+    );
+  }
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    if (!response.ok) {
+      throw new Error(`Backend probe failed (HTTP ${response.status}).`);
+    }
+    throw new Error('Backend probe API returned invalid JSON.');
+  }
+
+  if (!response.ok) {
+    throw new Error(extractBackendErrorMessage(payload, response.status));
+  }
+
+  if (!payload || typeof payload.url !== 'string' || !Array.isArray(payload.results)) {
+    throw new Error('Backend probe API returned an unexpected response shape.');
+  }
+
+  let hostname = payload.url;
+  try {
+    hostname = new URL(payload.url).host || payload.url;
+  } catch {
+    // Keep raw URL as display fallback
+  }
+
+  const attempts = payload.results.map((item, idx) => {
+    const ok =
+      Boolean(item?.success) &&
+      typeof item?.response_time_ms === 'number' &&
+      Number.isFinite(item.response_time_ms);
+
+    return {
+      attemptIndex: item?.attempt ?? idx + 1,
+      ok,
+      elapsedMs: ok ? item.response_time_ms : null,
+      error: ok
+        ? null
+        : item?.error ||
+          (typeof item?.status_code === 'number'
+            ? `HTTP ${item.status_code}`
+            : 'Probe failed'),
+    };
+  });
+
+  const cleanLabel = typeof label === 'string' ? label.trim() : '';
+
+  return {
+    server: {
+      id: `probe-${payload.url.toLowerCase()}`,
+      name: cleanLabel || hostname,
+      region: 'Backend Probe',
+      url: payload.url,
+      isBackendDomainProbe: true,
+    },
+    attempts,
+  };
+}
+
+/**
+ * Runs 5 sequential ping attempts for a configured server, or delegates
+ * public-domain probes to the backend POST /api/probe/ endpoint.
  */
 export async function probeServer(
   server,
@@ -136,8 +223,53 @@ export async function probeServer(
     timeoutMs = REQUEST_TIMEOUT_MS,
     onAttemptComplete,
     signal,
+    baseUrl = getApiBaseUrl(),
   } = {}
 ) {
+  if (server?.isBackendDomainProbe) {
+    try {
+      const probed = await probeDomainViaBackend(server.rawInput || server.url, {
+        label: server.name,
+        signal,
+        baseUrl,
+      });
+
+      const resolvedServer = { ...server, url: probed.server.url };
+      if (!signal?.aborted && typeof onAttemptComplete === 'function') {
+        probed.attempts.forEach((attempt) => {
+          onAttemptComplete({ server: resolvedServer, attempt });
+        });
+      }
+
+      return {
+        server: resolvedServer,
+        attempts: probed.attempts,
+      };
+    } catch (error) {
+      if (error?.name === 'AbortError' || signal?.aborted) {
+        return { server, attempts: [] };
+      }
+
+      const failedAttempts = Array.from({ length: attempts }, (_, idx) => ({
+        attemptIndex: idx + 1,
+        ok: false,
+        elapsedMs: null,
+        error: error?.message || 'Backend probe failed',
+      }));
+
+      if (typeof onAttemptComplete === 'function') {
+        failedAttempts.forEach((attempt) => {
+          onAttemptComplete({ server, attempt });
+        });
+      }
+
+      return {
+        server,
+        attempts: failedAttempts,
+      };
+    }
+  }
+
   const results = [];
 
   for (let attemptIndex = 1; attemptIndex <= attempts; attemptIndex += 1) {
